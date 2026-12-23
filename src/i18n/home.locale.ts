@@ -1,0 +1,38 @@
+export const homeText = {
+  bn: {
+    heroTitle: 'নিরাপদে অনলাইন হয়রানির প্রতিবাদ জানান',
+    heroBody:
+      'পরিচয় গোপন রাখার সুযোগ, প্রমাণ সংরক্ষণ এবং ধাপে ধাপে নির্দেশনা সহ একটি নিরাপদ অভিযোগ ব্যবস্থা।',
+    reportCta: 'অভিযোগ দায়ের করুন',
+    trackCta: 'কেস ট্র্যাক করুন',
+    levelsTitle: 'গোপনীয়তার স্তর',
+    anonymousTitle: 'বেনামি',
+    anonymousBody: 'শুধু কেস আইডি ও পাসফ্রেজ দিয়ে নিজের পরিচয় প্রকাশ না করেই অভিযোগ করুন।',
+    confidentialTitle: 'গোপনীয়',
+    confidentialBody: 'ফোন যাচাইয়ের মাধ্যমে অতিরিক্ত যাচাই, পরিচয় এনক্রিপ্ট করে রাখা হয়।',
+    verifiedTitle: 'যাচাইকৃত',
+    verifiedBody: 'সম্পূর্ণ পরিচয় যাচাই, প্রতিনিধিত্বসহ দ্রুত প্রক্রিয়াকরণ।',
+    howTitle: 'যেভাবে কাজ করে',
+    howSteps: ['সাইন ইন ও এনআইডি যাচাই করুন', 'ঘটনা বর্ণনা করুন', 'প্রমাণ যুক্ত করুন', 'কেস আইডি দিয়ে অগ্রগতি দেখুন'],
+    signInFirst: 'শুরু করতে সাইন ইন করুন',
+    verifyFirst: 'পরিচয় যাচাই সম্পন্ন করুন',
+  },
+  en: {
+    heroTitle: 'Report online abuse safely',
+    heroBody:
+      'A safe complaint system with identity protection, evidence preservation, and step-by-step guidance.',
+    reportCta: 'File a report',
+    trackCta: 'Track a case',
+    levelsTitle: 'Privacy levels',
+    anonymousTitle: 'Anonymous',
+    anonymousBody: 'Report using only a case ID and passphrase, without revealing your identity.',
+    confidentialTitle: 'Confidential',
+    confidentialBody: 'Extra verification via phone; your identity is encrypted at rest.',
+    verifiedTitle: 'Verified',
+    verifiedBody: 'Full identity verification, with representative support and faster handling.',
+    howTitle: 'How it works',
+    howSteps: ['Sign in and verify your NID', 'Describe what happened', 'Attach evidence', 'Track progress with your case ID'],
+    signInFirst: 'Sign in to start',
+    verifyFirst: 'Finish identity verification',
+  },
+} as const;

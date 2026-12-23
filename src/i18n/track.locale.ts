@@ -1,0 +1,28 @@
+export const trackText = {
+  bn: {
+    title: 'আপনার কেস ট্র্যাক করুন',
+    help: 'কেস আইডি ও পাসফ্রেজ দিয়ে অগ্রগতি দেখুন।',
+    caseId: 'কেস আইডি',
+    passphrase: 'পাসফ্রেজ',
+    lookup: 'অনুসন্ধান করুন',
+    looking: 'খোঁজা হচ্ছে…',
+    another: 'অন্য কেস দেখুন',
+    severity: 'গুরুত্ব',
+    privacy: 'গোপনীয়তা স্তর',
+    timeline: 'সময়রেখা',
+    openWorkspace: 'কেস ওয়ার্কস্পেস খুলুন',
+  },
+  en: {
+    title: 'Track your case',
+    help: 'Enter your case ID and passphrase to see progress.',
+    caseId: 'Case ID',
+    passphrase: 'Passphrase',
+    lookup: 'Look up',
+    looking: 'Looking up…',
+    another: 'Look up another case',
+    severity: 'Severity',
+    privacy: 'Privacy level',
+    timeline: 'Timeline',
+    openWorkspace: 'Open case workspace',
+  },
+} as const;

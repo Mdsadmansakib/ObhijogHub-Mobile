@@ -1,0 +1,68 @@
+import type { Lang } from '../context/LanguageContext';
+
+export const appName = { bn: 'অভিযোগহাব', en: 'ObhijogHub' };
+
+export const common = {
+  bn: {
+    appName: 'অভিযোগহাব',
+    tagline: 'অনলাইন হয়রানির বিরুদ্ধে নিরাপদ অভিযোগ',
+    switchLang: 'English',
+    loading: 'লোড হচ্ছে…',
+    busy: 'অনুগ্রহ করে অপেক্ষা করুন…',
+    save: 'সংরক্ষণ করুন',
+    cancel: 'বাতিল',
+    submit: 'জমা দিন',
+    continue: 'চালিয়ে যান',
+    back: 'পেছনে',
+    retry: 'আবার চেষ্টা করুন',
+    close: 'বন্ধ করুন',
+    signOut: 'সাইন আউট',
+    emailLabel: 'ইমেইল',
+    passwordLabel: 'পাসওয়ার্ড',
+    requiredField: 'এই ঘরটি আবশ্যক',
+    networkError: 'সংযোগ ব্যর্থ হয়েছে। আবার চেষ্টা করুন।',
+    sessionExpired: 'আপনার সেশনের মেয়াদ শেষ হয়ে গেছে। আবার সাইন ইন করুন।',
+    notLegalAdvice: 'এটি আইনি পরামর্শ নয়। কেবল সম্ভাব্য পদক্ষেপের তথ্য দেয়।',
+    emergencyHelp: 'জরুরি সহায়তা',
+    emergencyBody: 'তাৎক্ষণিক বিপদে থাকলে ৯৯৯ (জাতীয় জরুরি সেবা) অথবা ১০৯ (নারী ও শিশু নির্যাতন হেল্পলাইন) এ কল করুন।',
+    prototype: 'এটি একটি ছাত্র প্রোটোটাইপ — প্রকৃত পুলিশ/আদালত ব্যবস্থার সাথে সংযুক্ত নয়।',
+    copySuccess: 'কপি করা হয়েছে',
+    copy: 'কপি করুন',
+    call: 'কল করুন',
+    signIn: 'সাইন ইন করুন',
+    invalidLogin: 'দেওয়া তথ্য সঠিক নয়। আবার চেষ্টা করুন।',
+  },
+  en: {
+    appName: 'ObhijogHub',
+    tagline: 'A safer way to report online abuse',
+    switchLang: 'বাংলা',
+    loading: 'Loading…',
+    busy: 'Please wait…',
+    save: 'Save',
+    cancel: 'Cancel',
+    submit: 'Submit',
+    continue: 'Continue',
+    back: 'Back',
+    retry: 'Retry',
+    close: 'Close',
+    signOut: 'Sign out',
+    emailLabel: 'Email',
+    passwordLabel: 'Password',
+    requiredField: 'This field is required',
+    networkError: 'The connection failed. Please try again.',
+    sessionExpired: 'Your session expired. Please sign in again.',
+    notLegalAdvice: 'This is not legal advice. It only describes possible next steps.',
+    emergencyHelp: 'Emergency help',
+    emergencyBody: 'If you are in immediate danger, call 999 (national emergency) or 109 (violence against women and children helpline).',
+    prototype: 'This is a student prototype — not connected to a real police or court system.',
+    copySuccess: 'Copied',
+    copy: 'Copy',
+    call: 'Call',
+    signIn: 'Sign in',
+    invalidLogin: 'Those details are not correct. Please try again.',
+  },
+} as const;
+
+export function t(lang: Lang) {
+  return common[lang];
+}
