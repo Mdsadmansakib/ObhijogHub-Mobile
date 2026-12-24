@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     evidence_key_base64: str = ""
     phone_hmac_key_base64: str = ""
     dev_otp_enabled: bool = False
+    # How long a sign-in lasts. Staff see other people's cases, so theirs ends after a working day.
+    citizen_session_days: int = 30
+    staff_session_hours: int = 12
     frontend_origin: str = "http://localhost:8081"
     frontend_origins: str = ""
     police_pilot_enabled: bool = False

@@ -188,6 +188,8 @@ It refuses to write over a database or folder that already has data.
 
 ## Backend
 
+People stay signed in for 30 days and staff for 12 hours, also after closing the app. Change this with `CITIZEN_SESSION_DAYS` and `STAFF_SESSION_HOURS`.
+
 Endpoints under `/api/v1` keep the same paths as the web project's API. One is stricter: closing a police case also needs a `reason_code` from `/police/closure-reasons`.
 
 Added for the mobile app:
@@ -219,7 +221,7 @@ docker compose stop             # stop; data is kept
 ```
 npm run typecheck
 npm run lint
-npm test              # texts in both languages, contrast, uploads, error messages
+npm test              # texts in both languages, contrast, uploads, notifications, error messages
 npx expo-doctor       # dependency/config diagnostics
 ```
 
@@ -244,6 +246,7 @@ Speed, measured on a development computer with Docker: 95% of new reports were s
 - Private evidence vault (`vault.tsx`): keeps sealed files without a report, and adds chosen ones to a report later
 - In-app camera: keeps the time, phone model and, only if the person agrees, the location with the picture
 - Safety mode (`safety.tsx`): app lock with fingerprint or face, hidden screen in the app switcher, and deleting temporary files. Quick exit and the 999 and 109 buttons are on every screen
+- Phone notifications (`src/notifications/`), switched on per case under **Track → Notifications**, or on the staff home screen. The text never mentions a case or abuse. The phone asks the server itself, using a code that can only answer "is anything new?", so no push company is involved. **Safety mode** turns them all off
 - Connect your Page (`connect-page.tsx`), off until an administrator turns it on
 - Screenshot tool (`capture.tsx`): reads Bangla and English text, suggests abuse types, blurs names and faces, and packs the approved messages into one PNG
 - Android only: share a picture, link or text from another app to ObhijogHub (`+native-intent.ts`)
@@ -264,6 +267,7 @@ The evidence "reveal" views never download or share the underlying image — the
 
 ## Known limitations
 
+- Phone notifications arrive within a minute while the app is open. When it is closed, Android checks about every 15 minutes at best, later when saving battery, and not at all after "Force stop" until the app is opened again. Instant delivery would need a push service such as Firebase.
 - Receiving shares needs an installed build; it does not work in Expo Go. It is not set up for iOS, which first needs a bundle identifier and an Apple developer account.
 - The face finder misses small faces such as profile pictures, and text reading makes mistakes. People must check the result before approving it.
 - Phone and email codes are shown in the app during development. Real messages need an SMS or email company.

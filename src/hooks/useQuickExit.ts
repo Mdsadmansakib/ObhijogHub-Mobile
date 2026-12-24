@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { BackHandler, Linking, Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { setOpenCase, setOpenVault } from '@/storage/openCase';
 import { clearPreparedEvidence } from '@/storage/preparedEvidence';
@@ -15,6 +16,7 @@ export function useQuickExit() {
     setOpenVault(null);
     clearPreparedEvidence();
     clearPrivateFiles();
+    if (Platform.OS !== 'web') void Notifications.dismissAllNotificationsAsync();
     if (Platform.OS === 'web') {
       window.location.replace(NEUTRAL_SITE);
       return;

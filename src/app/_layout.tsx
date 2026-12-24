@@ -1,8 +1,11 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PaperProvider } from 'react-native-paper';
+import NewsWatcher from '@/components/NewsWatcher';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { CitizenAuthProvider } from '@/context/CitizenAuthContext';
 import { SafetyProvider } from '@/context/SafetyContext';
@@ -106,7 +109,10 @@ export default function RootLayout() {
             <CitizenAuthProvider>
               <StaffAuthProvider>
                 <SafetyProvider>
+                  {/* The app has only a light theme, so the clock and battery must be dark. */}
+                  <StatusBar style="dark" />
                   <Navigator />
+                  {Platform.OS === 'web' ? null : <NewsWatcher />}
                 </SafetyProvider>
               </StaffAuthProvider>
             </CitizenAuthProvider>

@@ -6,6 +6,9 @@ import ScreenContainer from '@/components/ScreenContainer';
 import ChoiceChips from '@/components/ChoiceChips';
 import TextField from '@/components/TextField';
 import LoadingView from '@/components/LoadingView';
+import NewsSwitch from '@/components/NewsSwitch';
+import { newsText } from '@/i18n/news.locale';
+import { isStaffWatched, unwatchStaff, watchStaff } from '@/notifications/phoneNews';
 import MenuItem from '@/components/MenuItem';
 import Panel from '@/components/Panel';
 import QueueRow from '@/components/QueueRow';
@@ -270,6 +273,14 @@ export default function StaffHomeScreen() {
         </View>
       ) : null}
 
+      {session.role === 'volunteer' ? null : (
+        <NewsSwitch
+          note={newsText[lang].staffNote}
+          isOn={isStaffWatched}
+          turnOn={() => watchStaff(session.token)}
+          turnOff={unwatchStaff}
+        />
+      )}
       <Button mode="text" onPress={() => router.push('/staff/password')} style={styles.signOut}>
         {f.changePassword}
       </Button>

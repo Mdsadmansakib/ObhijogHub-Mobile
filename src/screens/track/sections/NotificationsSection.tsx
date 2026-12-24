@@ -7,6 +7,9 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { serverText } from '../../../i18n/serverText';
 import { dateTime } from '../../../i18n/statusLabels';
 import { errorMessage } from '../../../utils/errorMessage';
+import NewsSwitch from '../../../components/NewsSwitch';
+import { newsText } from '../../../i18n/news.locale';
+import { isCaseWatched, unwatchCase, watchCase } from '../../../notifications/phoneNews';
 import ErrorBanner from '../../../components/ErrorBanner';
 import { colors } from '../../../theme/colors';
 import CaseUpdates from './CaseUpdates';
@@ -16,6 +19,10 @@ export default function NotificationsSection({ credentials }: SectionProps) {
   const { lang } = useLanguage();
   const [items, setItems] = useState<Notice[]>([]);
   const [error, setError] = useState('');
+
+  const isOn = useCallback(() => isCaseWatched(credentials.complaint_id), [credentials]);
+  const turnOn = () => watchCase(credentials);
+  const turnOff = () => unwatchCase(credentials.complaint_id);
 
   const load = useCallback(async () => {
     try {
@@ -58,6 +65,7 @@ export default function NotificationsSection({ credentials }: SectionProps) {
           {lang === 'bn' ? 'সব পঠিত চিহ্নিত করুন' : 'Mark all read'}
         </Button>
       ) : null}
+      <NewsSwitch note={newsText[lang].caseNote} isOn={isOn} turnOn={turnOn} turnOff={turnOff} />
       <CaseUpdates credentials={credentials} />
     </View>
   );

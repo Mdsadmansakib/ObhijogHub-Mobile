@@ -1,7 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { citizenApi, onSessionExpired } from '../api';
+import React, { createContext, useCallback, useContext } from 'react';
+import { citizenApi } from '../api';
 import type { CitizenSession } from '../api/types';
-import { clearKey, readJson, saveJson, STORAGE_KEYS } from '../storage/secureStorage';
+import { useStoredSession } from '../hooks/useStoredSession';
+import { STORAGE_KEYS } from '../storage/secureStorage';
 
 type CitizenAuthState = {
   session: CitizenSession | null;
@@ -17,105 +18,38 @@ type CitizenAuthState = {
 const CitizenAuthContext = createContext<CitizenAuthState | null>(null);
 
 export function CitizenAuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<CitizenSession | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [expired, setExpired] = useState(false);
-  const expiryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearExpiryTimer = useCallback(() => {
-    if (expiryTimer.current) {
-      clearTimeout(expiryTimer.current);
-      expiryTimer.current = null;
-    }
-  }, []);
-
-  const armExpiryTimer = useCallback(
-    (next: CitizenSession) => {
-      clearExpiryTimer();
-      expiryTimer.current = setTimeout(() => {
-        setSession(null);
-        setExpired(true);
-        void clearKey(STORAGE_KEYS.citizen);
-      }, next.expires_in_seconds * 1000);
-    },
-    [clearExpiryTimer],
-  );
-
-  useEffect(() => {
-    (async () => {
-      const stored = await readJson<CitizenSession>(STORAGE_KEYS.citizen);
-      if (stored) {
-        setSession(stored);
-        armExpiryTimer(stored);
-      }
-      setLoading(false);
-    })();
-    return clearExpiryTimer;
-  }, [armExpiryTimer, clearExpiryTimer]);
-
-  useEffect(
-    () =>
-      onSessionExpired((token) => {
-        setSession((current) => {
-          if (current?.token !== token) return current;
-          setExpired(true);
-          void clearKey(STORAGE_KEYS.citizen);
-          return null;
-        });
-      }),
-    [],
-  );
-
-  const persist = useCallback(
-    async (next: CitizenSession) => {
-      setExpired(false);
-      setSession(next);
-      armExpiryTimer(next);
-      await saveJson(STORAGE_KEYS.citizen, next);
-    },
-    [armExpiryTimer],
+  const { session, loading, expired, setExpired, save, change, end } = useStoredSession<CitizenSession>(
+    STORAGE_KEYS.citizen,
   );
 
   const login = useCallback(
     async (email: string, password: string) => {
       const next = await citizenApi.login(email, password);
-      await persist(next);
+      await save(next);
       return next;
     },
-    [persist],
+    [save],
   );
 
   const register = useCallback(
     async (email: string, password: string) => {
       const next = await citizenApi.register(email, password);
-      await persist(next);
+      await save(next);
       return next;
     },
-    [persist],
+    [save],
   );
 
   const logout = useCallback(async () => {
-    if (session) {
-      try {
-        await citizenApi.signOut(session.token);
-      } catch {
-        // Best effort: still clear the local session even if the server call fails.
-      }
-    }
-    clearExpiryTimer();
-    setSession(null);
-    setExpired(false);
-    await clearKey(STORAGE_KEYS.citizen);
-  }, [session, clearExpiryTimer]);
+    // Best effort: the phone forgets the sign-in even if the server cannot be reached.
+    if (session) await citizenApi.signOut(session.token).catch(() => undefined);
+    await end(false);
+  }, [session, end]);
 
-  const completeOnboarding = useCallback(() => {
-    setSession((current) => {
-      if (!current) return current;
-      const next = { ...current, onboarding_required: false, identity_verified: true };
-      void saveJson(STORAGE_KEYS.citizen, next);
-      return next;
-    });
-  }, []);
+  const completeOnboarding = useCallback(
+    () => change({ onboarding_required: false, identity_verified: true }),
+    [change],
+  );
 
   return (
     <CitizenAuthContext.Provider

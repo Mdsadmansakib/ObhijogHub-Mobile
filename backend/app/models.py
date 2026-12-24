@@ -932,6 +932,20 @@ class RetentionPolicy(Base):
     )
 
 
+class NotificationDevice(Base):
+    """A phone that asks whether a case has news. Its code opens nothing else."""
+
+    __tablename__ = "notification_devices"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    case_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("cases.id"), index=True, nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now, nullable=False
+    )
+
+
 class UploadSession(Base):
     """A large file arriving in parts, so a lost connection continues where it stopped.
 

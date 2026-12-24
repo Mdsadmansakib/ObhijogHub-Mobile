@@ -11,7 +11,7 @@ export const safetyText = {
     hideScreenNote: 'সাম্প্রতিক অ্যাপের তালিকায় ভেতরের লেখা দেখা যাবে না। এই অ্যাপের স্ক্রিনশটও নেওয়া যাবে না।',
     device: 'ফোনে কী থাকে',
     deviceNote:
-      'কেস আইডি, পাসফ্রেজ বা প্রমাণ অ্যাপে জমা থাকে না। আপনি নিজে ডাউনলোড করে কোথাও রাখলে সেটি নিজেকেই মুছতে হবে।',
+      'কেস আইডি, পাসফ্রেজ বা প্রমাণ অ্যাপে জমা থাকে না। অ্যাকাউন্টে সাইন ইন করলে সাইন আউট না করা পর্যন্ত ৩০ দিন খোলা থাকে। আপনি নিজে ডাউনলোড করে কোথাও রাখলে সেটি নিজেকেই মুছতে হবে।',
     clear: 'সাময়িক ফাইল এখনই মুছুন',
     cleared: 'মুছে ফেলা হয়েছে।',
     locked: 'অ্যাপটি লক করা আছে',
@@ -32,7 +32,7 @@ export const safetyText = {
     hideScreenNote: 'The app’s content is hidden in the list of recent apps. Screenshots of this app are blocked too.',
     device: 'What stays on the phone',
     deviceNote:
-      'Case IDs, passphrases and evidence are not kept in the app. If you download a file and save it somewhere, you must delete it yourself.',
+      'Case IDs, passphrases and evidence are not kept in the app. An account stays signed in for 30 days unless you sign out. If you download a file and save it somewhere, you must delete it yourself.',
     clear: 'Delete temporary files now',
     cleared: 'Deleted.',
     locked: 'The app is locked',

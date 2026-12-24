@@ -14,6 +14,7 @@ from app.api.routes.citizens import router as citizens_router
 from app.api.routes.evidence import router as evidence_router
 from app.api.routes.exposure import router as exposure_router
 from app.api.routes.pages import router as pages_router
+from app.api.routes.phone_notifications import router as phone_notifications_router
 from app.api.routes.police import router as police_router
 from app.api.routes.police_tools import router as police_tools_router
 from app.api.routes.public import router as public_router
@@ -65,6 +66,7 @@ app.include_router(review_tools_router, prefix="/api/v1")
 app.include_router(police_tools_router, prefix="/api/v1")
 app.include_router(admin_tools_router, prefix="/api/v1")
 app.include_router(volunteer_router, prefix="/api/v1")
+app.include_router(phone_notifications_router, prefix="/api/v1")
 app.include_router(cases_router, prefix="/api/v1")
 app.include_router(citizens_router, prefix="/api/v1")
 app.include_router(witness_router, prefix="/api/v1")

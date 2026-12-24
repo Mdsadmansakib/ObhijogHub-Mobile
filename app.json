@@ -60,7 +60,16 @@
       ],
       "expo-router",
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#155FCC",
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-background-task"
     ],
     "extra": {
       "router": {

@@ -16,6 +16,8 @@ export function errorMessage(error: unknown, lang: Lang): string {
   if (error instanceof ApiError) {
     // A 401 also answers a wrong case, vault or witness code. Only a session can expire.
     if (error.status === 401) return /session/i.test(error.message) ? common[lang].sessionExpired : common[lang].invalidLogin;
+    // Sent by the hosting service while a sleeping server wakes up, without a message of our own.
+    if (error.status >= 502 && error.status <= 504 && !error.detail) return common[lang].serverStarting;
     if (error.message) return error.message;
     return common[lang].networkError;
   }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import EmergencyBanner from '@/components/EmergencyBanner';
@@ -10,6 +10,8 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useSafety } from '@/context/SafetyContext';
 import { useAction } from '@/hooks/useAction';
 import { useQuickExit } from '@/hooks/useQuickExit';
+import { newsText } from '@/i18n/news.locale';
+import { hasAnyNews, turnOffAllNews } from '@/notifications/phoneNews';
 import { safetyText } from '@/i18n/safety.locale';
 import { clearPreparedEvidence } from '@/storage/preparedEvidence';
 import { clearPrivateFiles } from '@/storage/privateFiles';
@@ -22,7 +24,15 @@ export default function SafetyScreen() {
   const { busy, error, run } = useAction();
   const quickExit = useQuickExit();
   const [problem, setProblem] = useState('');
+  const [newsOn, setNewsOn] = useState(false);
+  const [newsOff, setNewsOff] = useState(false);
   const [cleared, setCleared] = useState(false);
+
+  useEffect(() => {
+    hasAnyNews()
+      .then(setNewsOn)
+      .catch(() => undefined);
+  }, []);
 
   return (
     <ScreenContainer>
@@ -57,6 +67,20 @@ export default function SafetyScreen() {
           <ErrorBanner message={problem || error} />
         </Panel>
       )}
+
+      {newsOn ? (
+        <Panel>
+          <Button
+            mode="outlined"
+            icon="bell-off-outline"
+            disabled={busy}
+            onPress={() => run(() => turnOffAllNews().then(() => setNewsOff(true)))}
+          >
+            {newsText[lang].offAll}
+          </Button>
+          {newsOff ? <Text style={styles.success}>{newsText[lang].offAllDone}</Text> : null}
+        </Panel>
+      ) : null}
 
       <Panel>
         <Text variant="titleMedium">{t.device}</Text>

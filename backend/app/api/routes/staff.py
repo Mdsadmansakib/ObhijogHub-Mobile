@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from app.api.deps import DB, require_role, require_staff
 from app.models import StaffUnit, StaffUser
 from app.schemas import PasswordChange, StaffCreate, StaffLogin
-from app.services.staff import change_password, create_staff, login, logout
+from app.services.staff import change_password, create_staff, login, logout, session_minutes
 
 router = APIRouter(prefix="/staff", tags=["staff"])
 
@@ -18,7 +18,7 @@ def staff_login(payload: StaffLogin, db: DB):
     if not result:
         raise HTTPException(401, "Invalid credentials or authentication code")
     raw, user = result
-    return {"token": raw, "role": user.role, "expires_in_seconds": 3600}
+    return {"token": raw, "role": user.role, "expires_in_seconds": session_minutes() * 60}
 
 
 @router.post("/logout")

@@ -1,6 +1,7 @@
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import (
     decrypt_identity,
     encrypt_identity,
@@ -40,6 +41,10 @@ def create_staff(
     return user, secret
 
 
+def session_minutes() -> int:
+    return settings().staff_session_hours * 60
+
+
 def login(db: Session, email: str, password: str, code: str) -> tuple[str, StaffUser] | None:
     user = db.scalar(select(StaffUser).where(StaffUser.email == email.lower().strip()))
     if not user or not user.active or not verify_secret(user.password_hash, password):
@@ -47,7 +52,7 @@ def login(db: Session, email: str, password: str, code: str) -> tuple[str, Staff
     if not verify_totp(decrypt_identity(user.totp_secret_encrypted), code):
         return None
     raw = token()
-    db.add(StaffSession(staff_id=user.id, token_hash=token_hash(raw), expires_at=expiry(60)))
+    db.add(StaffSession(staff_id=user.id, token_hash=token_hash(raw), expires_at=expiry(session_minutes())))
     append_audit(db, "staff.login", user.id, user.id)
     db.commit()
     return raw, user

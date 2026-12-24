@@ -9,6 +9,7 @@ import Panel from '@/components/Panel';
 import ScreenContainer from '@/components/ScreenContainer';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCitizenAuth } from '@/context/CitizenAuthContext';
+import { useStaffAuth } from '@/context/StaffAuthContext';
 import { useModules } from '@/hooks/useModules';
 import { common } from '@/i18n/common';
 import { featureText } from '@/i18n/features.locale';
@@ -23,6 +24,7 @@ export default function AccountScreen() {
   const t = common[lang];
   const f = featureText[lang];
   const { session, logout } = useCitizenAuth();
+  const { session: staff } = useStaffAuth();
   const modules = useModules();
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof citizenApi.me>> | null>(null);
   const token = session?.token;
@@ -99,7 +101,11 @@ export default function AccountScreen() {
         {modules.connect_page ? (
           <MenuItem title={pagesText[lang].title} icon="facebook" onPress={() => router.navigate('/connect-page')} />
         ) : null}
-        <MenuItem title={lang === 'bn' ? 'স্টাফ/অফিসার সাইন ইন' : 'Staff / officer sign-in'} icon="shield-account-outline" onPress={() => router.navigate('/staff/login')} />
+        {staff ? (
+          <MenuItem title={lang === 'bn' ? 'স্টাফ ড্যাশবোর্ড' : 'Staff dashboard'} icon="shield-account-outline" onPress={() => router.navigate('/staff/home')} />
+        ) : (
+          <MenuItem title={lang === 'bn' ? 'স্টাফ/অফিসার সাইন ইন' : 'Staff / officer sign-in'} icon="shield-account-outline" onPress={() => router.navigate('/staff/login')} />
+        )}
 
         <MenuItem title={lang === 'bn' ? 'ভাষা' : 'Language'} icon="translate" right={<Text style={styles.link}>{t.switchLang}</Text>} onPress={toggle} />
       </Panel>

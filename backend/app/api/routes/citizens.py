@@ -16,6 +16,7 @@ from app.services.citizens import (
     login,
     logout,
     register,
+    session_minutes,
     set_verified_phone,
 )
 from app.services.delivery import DeliveryFailed
@@ -72,7 +73,7 @@ def national_id_on() -> None:
 def session_response(user: CitizenUser, raw: str):
     return {
         "token": raw,
-        "expires_in_seconds": 3600,
+        "expires_in_seconds": session_minutes() * 60,
         "email": user.email,
         "onboarding_required": needs_onboarding(user),
         "identity_verified": user.onboarding_completed_at is not None,

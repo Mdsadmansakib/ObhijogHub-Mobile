@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import (
     encrypt_identity,
     expiry,
@@ -37,6 +38,10 @@ def normalize_email(value: str) -> str:
     return email
 
 
+def session_minutes() -> int:
+    return settings().citizen_session_days * 24 * 60
+
+
 def register(db: Session, email: str, password: str) -> tuple[CitizenUser, str]:
     email = normalize_email(email)
     if len(password) < 12:
@@ -47,7 +52,7 @@ def register(db: Session, email: str, password: str) -> tuple[CitizenUser, str]:
     db.add(user)
     db.flush()
     raw = token()
-    db.add(CitizenSession(citizen_id=user.id, token_hash=token_hash(raw), expires_at=expiry(60)))
+    db.add(CitizenSession(citizen_id=user.id, token_hash=token_hash(raw), expires_at=expiry(session_minutes())))
     append_audit(db, "citizen.registered", user.id, user.id)
     db.commit()
     return user, raw
@@ -66,7 +71,7 @@ def login(db: Session, email: str, password: str) -> tuple[CitizenUser, str] | N
             "This account is suspended. Existing case access remains available for review."
         )
     raw = token()
-    db.add(CitizenSession(citizen_id=user.id, token_hash=token_hash(raw), expires_at=expiry(60)))
+    db.add(CitizenSession(citizen_id=user.id, token_hash=token_hash(raw), expires_at=expiry(session_minutes())))
     append_audit(db, "citizen.login", user.id, user.id)
     db.commit()
     return user, raw
