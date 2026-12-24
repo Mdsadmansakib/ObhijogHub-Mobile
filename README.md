@@ -80,29 +80,31 @@ This project uses Continuous Native Generation (CNG) — there are no `ios/`/`an
 
 Existing data is not copied; use `pg_dump` and `pg_restore` for that, and keep the same keys in `.env`. Evidence files are stored on the API's disk (the `storage` Docker volume), not in the database, so move them separately.
 
-## Free demo on Render
+## Free demo on Render and Neon
 
-`render.yaml` sets up the API and a database on [Render](https://render.com)'s free plan. Use made-up data only:
+`render.yaml` runs the API on [Render](https://render.com)'s free plan. The database is a free [Neon](https://neon.com) project, which does not expire. Use made-up data only:
 
-- Uploaded files are deleted whenever the service sleeps (after 15 minutes without use), restarts or is redeployed.
-- The database expires 30 days after it is created.
+- Uploaded files are deleted whenever the service sleeps (after 15 minutes without use), restarts or is redeployed. Case text and accounts stay in the database.
 - The first request after a sleep takes about a minute. Other requests take a few seconds.
-- Phone codes are shown in the app, files are not scanned for viruses, and there are no backups.
+- Phone codes are shown in the app, files are not scanned for viruses, and there are no backups of our own.
 
-1. Push the project to GitHub. In Render choose **New → Blueprint** and select the repository.
-2. Render asks for five keys. Copy their values from `backend/.env`.
-3. When the service is live, open `https://YOUR-SERVICE.onrender.com/api/v1/health`.
-4. The free plan has no server console, so add the starting data and administrator from this computer. Copy the database's **External Database URL** from Render, then in PowerShell, from `backend/`:
+1. In Neon, create a project in AWS Asia Pacific (Singapore). Under **Connect**, turn **Connection pooling** off and copy the connection string. Keep it secret.
+2. Create the tables, starting data and administrator from this computer. In PowerShell, from `backend/`:
 
 ```
-$env:DATABASE_URL = "paste-the-external-url-here"
-$env:BOOTSTRAP_ADMIN_PASSWORD = "your-long-password"
+$env:DATABASE_URL = 'paste-the-neon-address-here'
+$env:BOOTSTRAP_ADMIN_PASSWORD = 'your-long-password'
+docker compose build api
+docker compose run --rm --no-deps -e DATABASE_URL api alembic upgrade head
 docker compose run --rm --no-deps -e DATABASE_URL api python scripts/seed_demo_data.py
-docker compose run --rm --no-deps -e DATABASE_URL api python scripts/seed_demo_legal_rules.py
 docker compose run --rm --no-deps -e DATABASE_URL -e BOOTSTRAP_ADMIN_PASSWORD api python scripts/bootstrap_admin.py --email you@example.com
 Remove-Item Env:DATABASE_URL, Env:BOOTSTRAP_ADMIN_PASSWORD
 ```
 
+   The sample law references are left out on purpose: that script only runs on a local database, because a lawyer has not checked them. An administrator can add checked ones in the app.
+
+3. Push the project to GitHub. In Render choose **New → Blueprint** and select the repository. Enter the Neon address as `DATABASE_URL`, and copy the five keys from `backend/.env`. They must be the same keys, or the administrator cannot sign in.
+4. When the service is live, open `https://YOUR-SERVICE.onrender.com/api/v1/health`.
 5. Put the `https://….onrender.com` address in `eas.json` as `EXPO_PUBLIC_API_URL`, then build the APK.
 
 The internet connection check may say "Unable to verify" there, because Render's proxy hides each person's address from the API.
