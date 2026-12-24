@@ -62,7 +62,7 @@ $env:EXPO_PUBLIC_API_URL = "http://192.168.0.29:8010"
 npx expo start
 ```
 
-If the phone cannot connect, allow port 8010 through Windows Firewall on private networks. APK builds take the address from `eas.json`, so update it there before a build if your computer's address changes.
+If the phone cannot connect, allow port 8010 through Windows Firewall on private networks. APK builds use the address in `eas.json`, now the online API on Render.
 
 The address is read from `EXPO_PUBLIC_API_URL`, then `expo.extra.apiUrl` in `app.json`, then `http://localhost:8010` (`src/config.ts`).
 
