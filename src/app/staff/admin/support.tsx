@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Checkbox, List, Text } from 'react-native-paper';
 import { adminApi } from '@/api';
-import { publicApi } from '@/api/support';
 import ScreenContainer from '@/components/ScreenContainer';
 import TextField from '@/components/TextField';
 import Panel from '@/components/Panel';
 import ErrorBanner from '@/components/ErrorBanner';
-import type { SupportEntry } from '@/api/types';
+import ChoiceChips from '@/components/ChoiceChips';
+import DistrictField from '@/components/DistrictField';
+import { featureText, kindLabel, SUPPORT_KINDS } from '@/i18n/features.locale';
+import type { SupportEntry, SupportKind } from '@/api/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
 import { staffText } from '@/i18n/staff.locale';
@@ -22,6 +24,8 @@ const empty = {
   url: '',
   sourceUrl: '',
   lastVerifiedAt: '',
+  kind: 'helpline' as SupportKind,
+  district: '',
   active: true,
 };
 
@@ -31,27 +35,28 @@ export default function AdminSupportScreen() {
   const { session } = useStaffAuth();
   const token = session?.token ?? '';
 
-  const [entries, setEntries] = useState<SupportEntry[]>([]);
+  const [entries, setEntries] = useState<(SupportEntry & { active: boolean })[]>([]);
   const [form, setForm] = useState(empty);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const load = useCallback(async () => {
+    if (!token) return;
     try {
-      const data = await publicApi.directory();
+      const data = await adminApi.supportEntries(token);
       setEntries(data.items);
     } catch (cause) {
       setError(errorMessage(cause, lang));
     }
-  }, [lang]);
+  }, [lang, token]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount
     load();
   }, [load]);
 
-  function edit(entry: SupportEntry) {
+  function edit(entry: SupportEntry & { active: boolean }) {
     setForm({
       code: entry.code,
       nameEn: entry.name_en,
@@ -60,7 +65,9 @@ export default function AdminSupportScreen() {
       url: entry.url ?? '',
       sourceUrl: entry.source_url,
       lastVerifiedAt: entry.last_verified_at.slice(0, 10),
-      active: true,
+      kind: entry.kind,
+      district: entry.district ?? '',
+      active: entry.active,
     });
     setSaved(false);
   }
@@ -87,6 +94,8 @@ export default function AdminSupportScreen() {
           url: form.url.trim() || null,
           source_url: form.sourceUrl.trim(),
           last_verified_at: `${form.lastVerifiedAt.trim()}T00:00:00Z`,
+          kind: form.kind,
+          district: form.district || null,
           active: form.active,
         },
         token,
@@ -108,8 +117,9 @@ export default function AdminSupportScreen() {
         <List.Item
           key={entry.code}
           title={lang === 'bn' ? entry.name_bn : entry.name_en}
-          description={entry.code}
+          description={`${entry.code}${entry.active ? '' : ` \u00b7 ${t.inactive}`}`}
           right={(props) => <List.Icon {...props} icon="pencil-outline" />}
+          accessibilityRole="button"
           onPress={() => edit(entry)}
         />
       ))}
@@ -140,6 +150,13 @@ export default function AdminSupportScreen() {
           onChangeText={(v) => setForm((f) => ({ ...f, lastVerifiedAt: v }))}
           placeholder="2026-01-01"
         />
+        <Text variant="titleSmall">{featureText[lang].kind}</Text>
+        <ChoiceChips
+          value={form.kind}
+          onChange={(kind) => setForm((f) => ({ ...f, kind }))}
+          options={SUPPORT_KINDS.map((value) => ({ value, label: kindLabel(value, lang) }))}
+        />
+        <DistrictField value={form.district} onChange={(district) => setForm((f) => ({ ...f, district }))} />
         <Checkbox.Item
           label={form.active ? t.active : t.inactive}
           status={form.active ? 'checked' : 'unchecked'}

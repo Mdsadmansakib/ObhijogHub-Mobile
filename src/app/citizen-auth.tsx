@@ -14,7 +14,7 @@ import { loginErrorMessage } from '@/utils/errorMessage';
 
 export default function CitizenAuthScreen() {
   const router = useRouter();
-  const { intent } = useLocalSearchParams<{ intent?: 'report' | 'exposure' }>();
+  const { intent } = useLocalSearchParams<{ intent?: 'account' | 'exposure' }>();
   const { lang } = useLanguage();
   const t = authText[lang];
   const { login, register } = useCitizenAuth();
@@ -43,7 +43,7 @@ export default function CitizenAuthScreen() {
       } else if (intent === 'exposure') {
         router.replace('/exposure');
       } else {
-        router.replace('/create-report');
+        router.replace('/account');
       }
     } catch (cause) {
       setError(loginErrorMessage(cause, lang));
@@ -86,7 +86,13 @@ export default function CitizenAuthScreen() {
         secureTextEntry={secure}
         autoCapitalize="none"
         autoComplete={mode === 'register' ? 'password-new' : 'password'}
-        right={<TextInput.Icon icon={secure ? 'eye' : 'eye-off'} onPress={() => setSecure(!secure)} />}
+        right={(
+          <TextInput.Icon
+            icon={secure ? 'eye' : 'eye-off'}
+            accessibilityLabel={secure ? common[lang].showSecret : common[lang].hideSecret}
+            onPress={() => setSecure(!secure)}
+          />
+        )}
         style={styles.input}
       />
       <Text style={styles.hint}>{t.passwordHint}</Text>

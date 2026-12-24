@@ -28,6 +28,8 @@ const statusMap: Record<string, [string, string]> = {
   officer: ['কর্মকর্তা', 'Officer'],
   supervisor: ['তত্ত্বাবধায়ক', 'Supervisor'],
   administrator: ['প্রশাসক', 'Administrator'],
+  volunteer: ['স্বেচ্ছাসেবক', 'Volunteer'],
+  corrected: ['সংশোধিত', 'Corrected'],
   victim: ['অভিযোগকারী', 'Complainant'],
   citizen: ['নাগরিক', 'Citizen'],
   witness: ['সাক্ষী', 'Witness'],

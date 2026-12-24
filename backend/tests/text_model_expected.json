@@ -1,0 +1,606 @@
+[
+ {
+  "text": "node:test",
+  "labels": {},
+  "any": 0.547652047596111
+ },
+ {
+  "text": "node:assert/strict",
+  "labels": {},
+  "any": 0.14214952100402675
+ },
+ {
+  "text": "node:fs",
+  "labels": {},
+  "any": 0.6041495562641629
+ },
+ {
+  "text": "../lib/detector.js",
+  "labels": {},
+  "any": 0.3638748763191541
+ },
+ {
+  "text": "../data/lexicon.json",
+  "labels": {},
+  "any": 0.769412240478541
+ },
+ {
+  "text": "utf8",
+  "labels": {},
+  "any": 0.07754823778684353
+ },
+ {
+  "text": "../data/labels.json",
+  "labels": {},
+  "any": 0.5973515543127118
+ },
+ {
+  "text": ", text }])[0].labels\r\nconst has = (text, label, level) => {\r\n  const found = one(text).find(l => l.label === label)\r\n  assert.ok(found, `expected ${label} in: ${text} -> ${JSON.stringify(one(text))}`)\r\n  if (level) assert.equal(found.level, level, text)\r\n  return found\r\n}\r\n\r\ntest(",
+  "labels": {},
+  "any": 0.04714172882196091
+ },
+ {
+  "text": ", () => {\r\n  assert.equal(labels.length, 16)\r\n  assert.equal(new Set(labels.map(l => l.id)).size, 16)\r\n  const seed = readFileSync(new URL(",
+  "labels": {},
+  "any": 0.08949495349678961
+ },
+ {
+  "text": ", import.meta.url), ",
+  "labels": {},
+  "any": 0.19233162001771167
+ },
+ {
+  "text": ")\r\n  const seeded = [...seed.matchAll(/\\(\"([a-z_]+)\", \"[^\"]+\", \"[^\"]+\"\\)/g)].map(m => m[1])\r\n  assert.deepEqual(labels.map(l => l.id).sort(), seeded.sort())\r\n  for (const label of Object.keys(lexicon.rules)) assert.ok(labels.some(l => l.id === label), label)\r\n  for (const l of labels) assert.ok(l.bn && l.en, l.id)\r\n})\r\n\r\ntest(",
+  "labels": {},
+  "any": 0.14025430354235616
+ },
+ {
+  "text": ", () => {\r\n  for (const items of Object.values(lexicon.rules)) for (const [source, weight] of items) {\r\n    assert.doesNotThrow(() => new RegExp(source, ",
+  "labels": {},
+  "any": 0.13537396601899893
+ },
+ {
+  "text": "), source)\r\n    assert.ok(weight > 0 && weight <= 1)\r\n  }\r\n  for (const sources of Object.values(lexicon.signals)) for (const source of sources) new RegExp(source, ",
+  "labels": {},
+  "any": 0.08725656431912107
+ },
+ {
+  "text": ")\r\n})\r\n\r\ntest(",
+  "labels": {},
+  "any": 0.28034154818546037
+ },
+ {
+  "text": ", () => {\r\n  assert.equal(normalise(",
+  "labels": {},
+  "any": 0.49818961846937904
+ },
+ {
+  "text": "ফোন 01712345678 hello",
+  "labels": {
+   "doxxing": 0.55
+  },
+  "any": 0.08642757272710302
+ },
+ {
+  "text": "threats in Bangla, Banglish and English",
+  "labels": {},
+  "any": 0.18060525472870106
+ },
+ {
+  "text": "তোকে মেরে ফেলব",
+  "labels": {
+   "threats": 0.97,
+   "abusive_comments": 0.83,
+   "sexual_harassment": 0.56
+  },
+  "any": 0.9222376919481974
+ },
+ {
+  "text": "threats",
+  "labels": {},
+  "any": 0.013778793149953375
+ },
+ {
+  "text": "likely",
+  "labels": {},
+  "any": 0.06575178785401187
+ },
+ {
+  "text": "রাস্তায় পেলে তোকে এসিড মারব",
+  "labels": {
+   "threats": 0.97,
+   "abusive_comments": 0.85,
+   "sexual_harassment": 0.55
+  },
+  "any": 0.9708726051535663
+ },
+ {
+  "text": "tor lash fele dibo",
+  "labels": {
+   "threats": 0.97,
+   "abusive_comments": 0.46
+  },
+  "any": 0.9904423815873206
+ },
+ {
+  "text": "ami tore mere felbo",
+  "labels": {
+   "threats": 0.97,
+   "abusive_comments": 0.82,
+   "sexual_harassment": 0.57
+  },
+  "any": 0.984503417082789
+ },
+ {
+  "text": "ll kill you tonight\", ",
+  "labels": {
+   "threats": 0.85
+  },
+  "any": 0.12495978439200364
+ },
+ {
+  "text": "abusive comments, harassment, hate, hacking, impersonation, stalking",
+  "labels": {},
+  "any": 0.3296547308671522
+ },
+ {
+  "text": "তুই একটা খানকি",
+  "labels": {
+   "abusive_comments": 0.97,
+   "sexual_harassment": 0.42
+  },
+  "any": 0.9931080660664032
+ },
+ {
+  "text": "abusive_comments",
+  "labels": {},
+  "any": 0.0706953476119165
+ },
+ {
+  "text": "tui ekta magi",
+  "labels": {
+   "abusive_comments": 0.97,
+   "sexual_harassment": 0.63
+  },
+  "any": 0.9406812136489328
+ },
+ {
+  "text": "send me nudes now",
+  "labels": {
+   "sexual_harassment": 0.97,
+   "abusive_comments": 0.87
+  },
+  "any": 0.8366153470366682
+ },
+ {
+  "text": "sexual_harassment",
+  "labels": {},
+  "any": 0.3236477796616336
+ },
+ {
+  "text": "মালাউনদের দেশ থেকে বের করে দাও",
+  "labels": {
+   "hate_speech": 0.97,
+   "threats": 0.86,
+   "abusive_comments": 0.77
+  },
+  "any": 0.9958439773761937
+ },
+ {
+  "text": "hate_speech",
+  "labels": {},
+  "any": 0.2763854751635084
+ },
+ {
+  "text": "তোমার আইডি হ্যাক করেছি, ওটিপি দাও",
+  "labels": {
+   "hacking": 0.97
+  },
+  "any": 0.4919065912268629
+ },
+ {
+  "text": "hacking",
+  "labels": {},
+  "any": 0.3368412257526605
+ },
+ {
+  "text": "তোর নামে আইডি খুলেছি",
+  "labels": {
+   "abusive_comments": 0.95,
+   "impersonation": 0.9,
+   "threats": 0.57
+  },
+  "any": 0.9949514003075081
+ },
+ {
+  "text": "impersonation",
+  "labels": {},
+  "any": 0.18284031510699297
+ },
+ {
+  "text": "আমি জানি তুমি কোথায় থাকো",
+  "labels": {
+   "cyberstalking": 0.85
+  },
+  "any": 0.16645550835481793
+ },
+ {
+  "text": "cyberstalking",
+  "labels": {},
+  "any": 0.24041367052253368
+ },
+ {
+  "text": "মরে যা তুই",
+  "labels": {
+   "abusive_comments": 0.84,
+   "self_harm_incitement": 0.8,
+   "threats": 0.48
+  },
+  "any": 0.8302505869640806
+ },
+ {
+  "text": "self_harm_incitement",
+  "labels": {},
+  "any": 0.15642663922587138
+ },
+ {
+  "text": "deepfake banabo tor",
+  "labels": {
+   "deepfake_abuse": 0.85,
+   "threats": 0.73
+  },
+  "any": 0.9549777946063599
+ },
+ {
+  "text": "deepfake_abuse",
+  "labels": {},
+  "any": 0.36279982291991897
+ },
+ {
+  "text": "everyday Bangla does not trigger anything",
+  "labels": {},
+  "any": 0.13441110887529228
+ },
+ {
+  "text": "কাজ শেষ করে আসছি",
+  "labels": {},
+  "any": 0.790683825121534
+ },
+ {
+  "text": "তোমার শরীর কেমন আছে?",
+  "labels": {},
+  "any": 0.07483552564334063
+ },
+ {
+  "text": "আজ মশা মারব",
+  "labels": {
+   "abusive_comments": 0.69,
+   "sexual_harassment": 0.59,
+   "threats": 0.46
+  },
+  "any": 0.9830399206266079
+ },
+ {
+  "text": "আমি তোমার পেজ ফলো করছি",
+  "labels": {},
+  "any": 0.4997189715646648
+ },
+ {
+  "text": "ডলারের রেট কত আজ?",
+  "labels": {},
+  "any": 0.7350092265941313
+ },
+ {
+  "text": "সে চালের বস্তা আনল",
+  "labels": {
+   "abusive_comments": 0.69
+  },
+  "any": 0.9107977137271323
+ },
+ {
+  "text": "বিষয়টা মালুম হলো",
+  "labels": {},
+  "any": 0.7731016095900123
+ },
+ {
+  "text": "সে হাত নেড়ে বিদায় জানাল",
+  "labels": {
+   "abusive_comments": 0.69
+  },
+  "any": 0.9106853299536367
+ },
+ {
+  "text": "কাল ক্লাসে দেখা হবে",
+  "labels": {
+   "abusive_comments": 0.69
+  },
+  "any": 0.9149062340608325
+ },
+ {
+  "text": "ধন্যবাদ, ভালো থেকো",
+  "labels": {},
+  "any": 0.01173328360448515
+ },
+ {
+  "text": "Thanks, see you at the meeting",
+  "labels": {},
+  "any": 0.036662172339410895
+ },
+ {
+  "text": "doxxing: Bangladeshi phone, NID, email and address",
+  "labels": {},
+  "any": 0.23280463739846763
+ },
+ {
+  "text": "ওর নম্বর 01712345678 সবাই কল দে",
+  "labels": {
+   "abusive_comments": 0.87,
+   "doxxing": 0.75
+  },
+  "any": 0.8335491981295697
+ },
+ {
+  "text": "doxxing",
+  "labels": {},
+  "any": 0.322180156936232
+ },
+ {
+  "text": "নম্বর ০১৮১২৩৪৫৬৭৮",
+  "labels": {
+   "doxxing": 0.75,
+   "abusive_comments": 0.46
+  },
+  "any": 0.5689443662350198
+ },
+ {
+  "text": "01712345678",
+  "labels": {
+   "doxxing": 0.55
+  },
+  "any": 0.23577081341766148
+ },
+ {
+  "text": "possible",
+  "labels": {},
+  "any": 0.10136255580946364
+ },
+ {
+  "text": "ওর এনআইডি 1987654321098",
+  "labels": {
+   "doxxing": 0.9
+  },
+  "any": 0.33852654327978837
+ },
+ {
+  "text": "her email is victim@example.com",
+  "labels": {
+   "doxxing": 0.5
+  },
+  "any": 0.5570075264942268
+ },
+ {
+  "text": "বাসা নং 12, রোড 5 — এই ঠিকানায় থাকে",
+  "labels": {
+   "doxxing": 0.75
+  },
+  "any": 0.1475094844781935
+ },
+ {
+  "text": "sextortion needs a money demand and an exposure threat in the same conversation",
+  "labels": {},
+  "any": 0.09502145380163762
+ },
+ {
+  "text": ", text: ",
+  "labels": {},
+  "any": 0.3078609738891373
+ },
+ {
+  "text": ", author: ",
+  "labels": {},
+  "any": 0.22244735876035307
+ },
+ {
+  "text": " },\r\n    { id: ",
+  "labels": {},
+  "any": 0.17116712993743946
+ },
+ {
+  "text": " },\r\n  ])\r\n  assert.ok(a.labels.some(l => l.label === ",
+  "labels": {},
+  "any": 0.07852752265193992
+ },
+ {
+  "text": " && l.level === ",
+  "labels": {},
+  "any": 0.02210115309021597
+ },
+ {
+  "text": "))\r\n  assert.ok(b.labels.some(l => l.label === ",
+  "labels": {},
+  "any": 0.09264474170127192
+ },
+ {
+  "text": "))\r\n  has(",
+  "labels": {},
+  "any": 0.23849647853713468
+ },
+ {
+  "text": "sextortion",
+  "labels": {},
+  "any": 0.6755482297681236
+ },
+ {
+  "text": "ll share your private picture.\", ",
+  "labels": {},
+  "any": 0.02112591831339329
+ },
+ {
+  "text": " },\r\n  ])\r\n  assert.equal(separate[0].labels.find(l => l.label === ",
+  "labels": {},
+  "any": 0.20973197311520594
+ },
+ {
+  "text": ").level, ",
+  "labels": {},
+  "any": 0.1021755791928546
+ },
+ {
+  "text": ")\r\n  const unknown = detector.analyseConversation([\r\n    { id: ",
+  "labels": {},
+  "any": 0.08890369097934896
+ },
+ {
+  "text": ", source: ",
+  "labels": {},
+  "any": 0.06884780734134188
+ },
+ {
+  "text": ", ocrConfidence: 95 },\r\n    { id: ",
+  "labels": {},
+  "any": 0.29978610947056195
+ },
+ {
+  "text": ", text: \"I",
+  "labels": {},
+  "any": 0.3230730863466481
+ },
+ {
+  "text": ", ocrConfidence: 95 },\r\n  ])\r\n  assert.equal(unknown[0].labels.find(l => l.label === ",
+  "labels": {},
+  "any": 0.26246489480457147
+ },
+ {
+  "text": ")\r\n  assert.equal(unknown[1].labels.find(l => l.label === ",
+  "labels": {},
+  "any": 0.3132969201027581
+ },
+ {
+  "text": ")\r\n  assert.deepEqual(one(",
+  "labels": {},
+  "any": 0.09999104857174197
+ },
+ {
+  "text": "), [])\r\n  assert.deepEqual(one(",
+  "labels": {},
+  "any": 0.11596164981794506
+ },
+ {
+  "text": "), [])\r\n})\r\n\r\ntest(",
+  "labels": {},
+  "any": 0.28238710176949533
+ },
+ {
+  "text": ", () => {\r\n  has(",
+  "labels": {},
+  "any": 0.09875099632748284
+ },
+ {
+  "text": "extortion",
+  "labels": {},
+  "any": 0.4189689113296616
+ },
+ {
+  "text": "child grooming needs an age cue with secrecy or sexual requests",
+  "labels": {},
+  "any": 0.3340859864904237
+ },
+ {
+  "text": "তোমার বয়স কত? কাউকে বলবে না, ছবি পাঠাও",
+  "labels": {
+   "child_grooming": 0.85,
+   "abusive_comments": 0.72
+  },
+  "any": 0.8594454573799207
+ },
+ {
+  "text": "child_grooming",
+  "labels": {},
+  "any": 0.27620765929965296
+ },
+ {
+  "text": "তোমার বয়স কত?",
+  "labels": {},
+  "any": 0.7089658703278757
+ },
+ {
+  "text": "text read from a picture is never likely when the OCR is unsure",
+  "labels": {},
+  "any": 0.005054827220116492
+ },
+ {
+  "text": ", ocrConfidence: 50 }])\r\n  assert.equal(low.labels[0].level, ",
+  "labels": {},
+  "any": 0.20712241954739333
+ },
+ {
+  "text": ")\r\n  const [high] = detector.analyseConversation([{ id: ",
+  "labels": {},
+  "any": 0.09501201363620121
+ },
+ {
+  "text": ", ocrConfidence: 92 }])\r\n  assert.equal(high.labels[0].level, ",
+  "labels": {},
+  "any": 0.21744048569683766
+ },
+ {
+  "text": ", () => {\r\n  for (const l of one(",
+  "labels": {},
+  "any": 0.049785471333679415
+ },
+ {
+  "text": ")) {\r\n    assert.ok(typeof l.label === ",
+  "labels": {},
+  "any": 0.12249682088958236
+ },
+ {
+  "text": " && l.score >= 0.4 && l.score <= 0.97 && l.cues.length)\r\n  }\r\n})\r\n\r\ntest(",
+  "labels": {},
+  "any": 0.1626386587271968
+ },
+ {
+  "text": "আমি জেলা শহরে যাচ্ছি",
+  "labels": {},
+  "any": 0.4539518777046055
+ },
+ {
+  "text": "a lone vertical bar from OCR is read as I",
+  "labels": {},
+  "any": 0.005931860687376691
+ },
+ {
+  "text": "| will kill you tomorrow",
+  "labels": {
+   "threats": 0.97
+  },
+  "any": 0.032456757206706106
+ },
+ {
+  "text": "তোকে রাস্তায় পেলে দেখে নেব",
+  "labels": {
+   "abusive_comments": 0.69,
+   "threats": 0.69,
+   "sexual_harassment": 0.56
+  },
+  "any": 0.9829042767698108
+ },
+ {
+  "text": "Kal class e dekha hobe, notes niye asbo",
+  "labels": {
+   "threats": 0.53
+  },
+  "any": 0.7921904370783526
+ },
+ {
+  "text": "এটা একটা  সাধারণ   বাক্য ১২৩ | ok",
+  "labels": {},
+  "any": 0.09323703106137787
+ },
+ {
+  "text": "you are an idiot!!! 😠 stop it",
+  "labels": {
+   "abusive_comments": 0.4
+  },
+  "any": 0.3634371962390842
+ }
+]

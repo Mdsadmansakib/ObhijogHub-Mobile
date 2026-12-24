@@ -7,6 +7,7 @@ import TextField from '@/components/TextField';
 import ErrorBanner from '@/components/ErrorBanner';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
+import { common } from '@/i18n/common';
 import { staffText } from '@/i18n/staff.locale';
 import { loginErrorMessage } from '@/utils/errorMessage';
 import { colors } from '@/theme/colors';
@@ -53,7 +54,13 @@ export default function StaffLoginScreen() {
         value={password}
         onChangeText={setPassword}
         secureTextEntry={secure}
-        right={<TextInput.Icon icon={secure ? 'eye' : 'eye-off'} onPress={() => setSecure(!secure)} />}
+        right={(
+          <TextInput.Icon
+            icon={secure ? 'eye' : 'eye-off'}
+            accessibilityLabel={secure ? common[lang].showSecret : common[lang].hideSecret}
+            onPress={() => setSecure(!secure)}
+          />
+        )}
       />
       <TextField label={t.code} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} />
 

@@ -1,4 +1,6 @@
 import { ApiError } from '../api/client';
+import { FileProblem } from '../api/upload';
+import { evidenceText } from '../i18n/evidence.locale';
 import { common } from '../i18n/common';
 import type { Lang } from '../context/LanguageContext';
 
@@ -10,8 +12,10 @@ export function loginErrorMessage(error: unknown, lang: Lang): string {
 
 /** Turns a thrown value from an API call into a user-facing string. */
 export function errorMessage(error: unknown, lang: Lang): string {
+  if (error instanceof FileProblem) return evidenceText[lang][`${error.kind}Problem`];
   if (error instanceof ApiError) {
-    if (error.status === 401) return common[lang].sessionExpired;
+    // A 401 also answers a wrong case, vault or witness code. Only a session can expire.
+    if (error.status === 401) return /session/i.test(error.message) ? common[lang].sessionExpired : common[lang].invalidLogin;
     if (error.message) return error.message;
     return common[lang].networkError;
   }

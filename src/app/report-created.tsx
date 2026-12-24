@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { Alert, BackHandler, StyleSheet } from 'react-native';
 import { Button, Checkbox, Text } from 'react-native-paper';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import CopyField from '@/components/CopyField';
 import ScreenContainer from '@/components/ScreenContainer';
 import { useLanguage } from '@/context/LanguageContext';
 import { reportText } from '@/i18n/report.locale';
+import { vaultText } from '@/i18n/vault.locale';
+import { getOpenCase } from '@/storage/openCase';
 import { colors } from '@/theme/colors';
 
 export default function ReportCreatedScreen() {
   const router = useRouter();
-  const { complaint_id, passphrase } = useLocalSearchParams<{ complaint_id: string; passphrase: string }>();
+  const { files } = useLocalSearchParams<{ files?: string }>();
+  const [created] = useState(getOpenCase);
   const { lang } = useLanguage();
   const t = reportText[lang];
   const [saved, setSaved] = useState(false);
@@ -26,14 +29,16 @@ export default function ReportCreatedScreen() {
     }, [saved, t.passWarning]),
   );
 
+  if (!created) return <Redirect href="/track" />;
   return (
     <ScreenContainer>
       <Text variant="headlineSmall">{t.createdTitle}</Text>
 
-      <CopyField label={t.caseIdLabel} value={complaint_id} />
-      <CopyField label={t.passphraseLabel} value={passphrase} />
+      <CopyField label={t.caseIdLabel} value={created.complaint_id} />
+      <CopyField label={t.passphraseLabel} value={created.passphrase} />
 
       <Text style={styles.warning}>{t.passWarning}</Text>
+      {files === 'failed' ? <Text style={styles.warning}>{vaultText[lang].notMoved}</Text> : null}
 
       <Checkbox.Item label={t.savedPass} status={saved ? 'checked' : 'unchecked'} onPress={() => setSaved(!saved)} />
 

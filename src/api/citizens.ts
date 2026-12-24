@@ -1,5 +1,6 @@
 import { get, post } from './client';
-import type { CitizenSession, Extraction, Created, InvitationToken, Witness } from './types';
+import { deviceId } from './device';
+import type { CitizenSession, ContactChallenge, Created, Extraction, ReportInput } from './types';
 
 type ConfirmedProfile = {
   document_id: string;
@@ -10,17 +11,6 @@ type ConfirmedProfile = {
   district: string;
 };
 
-type ReportInput = {
-  title: string;
-  description: string;
-  targeted_person: boolean;
-  safety_signals: string[];
-};
-
-export function witnessPath(complaintId: string) {
-  return `/citizens/cases/${encodeURIComponent(complaintId)}/witnesses`;
-}
-
 export const citizenApi = {
   register: (email: string, password: string) =>
     post<CitizenSession>('/citizens/register', { email, password }),
@@ -28,16 +18,25 @@ export const citizenApi = {
     post<CitizenSession>('/citizens/login', { email, password }),
   signOut: (token: string) => post<void>('/citizens/logout', {}, token),
   me: (token: string) =>
-    get<{ email: string; onboarding_required: boolean; active: boolean }>('/citizens/me', token),
+    get<{
+      email: string;
+      onboarding_required: boolean;
+      identity_verified: boolean;
+      active: boolean;
+      phone_verified: boolean;
+      national_id_enabled: boolean;
+    }>('/citizens/me', token),
+  startPhone: (phone: string, token: string) => post<ContactChallenge>('/citizens/phone/start', { phone }, token),
+  verifyPhone: (challengeId: string, code: string, token: string) =>
+    post<{ phone_verified: boolean }>('/citizens/phone/verify', { challenge_id: challengeId, code }, token),
   extract: (document: FormData, token: string) =>
     post<Extraction>('/citizens/onboarding/nid/extract', document, token),
   confirm: (profile: ConfirmedProfile, token: string) =>
     post<{ onboarding_required: boolean; verified: boolean }>('/citizens/onboarding/complete', profile, token),
-  report: (body: ReportInput, token: string) => post<Created>('/citizens/cases', body, token),
-  invite: (complaintId: string, body: { label: string; relationship: string }, token: string) =>
-    post<InvitationToken>(witnessPath(complaintId), body, token),
-  listInvites: (complaintId: string, token: string) =>
-    get<{ items: Witness[] }>(witnessPath(complaintId), token),
-  cancelInvite: (complaintId: string, witnessId: string, token: string) =>
-    post<Witness>(`${witnessPath(complaintId)}/${encodeURIComponent(witnessId)}/cancel`, {}, token),
+  /** Works with or without an account. Reuse `submissionKey` when retrying the same report. */
+  report: async (body: ReportInput, submissionKey: string, token?: string) =>
+    post<Created>(token ? '/citizens/cases' : '/cases/anonymous', body, token, undefined, {
+      'X-Device-ID': await deviceId(),
+      'Idempotency-Key': submissionKey,
+    }),
 };

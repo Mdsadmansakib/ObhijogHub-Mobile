@@ -5,10 +5,13 @@ import type {
   AbusePrediction,
   AppealDetail,
   AppealSummary,
+  CaseFlag,
   ForensicReport,
+  InfoRequest,
   Items,
   Message,
   QueueItem,
+  RelatedCases,
   ReviewCaseDetail,
   StaffEvidenceItem,
   WitnessStatementView,
@@ -56,6 +59,22 @@ export const reviewApi = {
     post<AbusePrediction & { case_status: string; note: string }>(
       `/review/cases/${encodeURIComponent(caseId)}/predictions/${encodeURIComponent(predictionId)}/review`,
       { state },
+      token,
+    ),
+  requestInfo: (caseId: string, question: string, token: string) =>
+    post<{ id: string }>(`/review/cases/${encodeURIComponent(caseId)}/request-info`, { question }, token),
+  infoRequests: (caseId: string, token: string) =>
+    get<Items<InfoRequest>>(`/review/cases/${encodeURIComponent(caseId)}/info-requests`, token),
+  addFlag: (caseId: string, kind: string, reason: string, token: string) =>
+    post<{ id: string }>(`/review/cases/${encodeURIComponent(caseId)}/flags`, { kind, reason }, token),
+  flags: (caseId: string, token: string) =>
+    get<Items<CaseFlag>>(`/review/cases/${encodeURIComponent(caseId)}/flags`, token),
+  related: (caseId: string, token: string) =>
+    get<RelatedCases>(`/review/cases/${encodeURIComponent(caseId)}/related`, token),
+  merge: (caseId: string, primaryComplaintId: string, reason: string, token: string) =>
+    post<{ status: string; merged_into: string }>(
+      `/review/cases/${encodeURIComponent(caseId)}/merge`,
+      { primary_complaint_id: primaryComplaintId, reason },
       token,
     ),
   evidence: (caseId: string, token: string) =>

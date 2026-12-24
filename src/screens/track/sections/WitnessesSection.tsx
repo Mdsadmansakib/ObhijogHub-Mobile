@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
-import { citizenApi } from '../../../api';
+import { caseActions } from '../../../api';
 import type { Witness } from '../../../api/types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { caseText } from '../../../i18n/caseWorkspace.locale';
@@ -13,7 +13,7 @@ import ErrorBanner from '../../../components/ErrorBanner';
 import { colors } from '../../../theme/colors';
 import type { SectionProps } from './types';
 
-export default function WitnessesSection({ credentials, citizenToken }: SectionProps) {
+export default function WitnessesSection({ credentials }: SectionProps) {
   const { lang } = useLanguage();
   const t = caseText[lang];
   const [items, setItems] = useState<Witness[]>([]);
@@ -24,14 +24,13 @@ export default function WitnessesSection({ credentials, citizenToken }: SectionP
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    if (!citizenToken) return;
     try {
-      const data = await citizenApi.listInvites(credentials.complaint_id, citizenToken);
+      const data = await caseActions.listWitnesses(credentials);
       setItems(data.items);
     } catch (cause) {
       setError(errorMessage(cause, lang));
     }
-  }, [citizenToken, credentials.complaint_id, lang]);
+  }, [credentials, lang]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount
@@ -39,12 +38,11 @@ export default function WitnessesSection({ credentials, citizenToken }: SectionP
   }, [load]);
 
   async function invite() {
-    if (!citizenToken) return;
     setBusy(true);
     setError('');
     setToken('');
     try {
-      const result = await citizenApi.invite(credentials.complaint_id, { label, relationship }, citizenToken);
+      const result = await caseActions.inviteWitness(credentials, { label: label.trim(), relationship: relationship.trim() });
       setLabel('');
       setRelationship('');
       setToken(result.witness_token);
@@ -57,21 +55,16 @@ export default function WitnessesSection({ credentials, citizenToken }: SectionP
   }
 
   async function cancel(witnessId: string) {
-    if (!citizenToken) return;
     setBusy(true);
     setError('');
     try {
-      await citizenApi.cancelInvite(credentials.complaint_id, witnessId, citizenToken);
+      await caseActions.cancelWitness(credentials, witnessId);
       await load();
     } catch (cause) {
       setError(errorMessage(cause, lang));
     } finally {
       setBusy(false);
     }
-  }
-
-  if (!citizenToken) {
-    return <Text style={styles.muted}>{t.signInToManageWitnesses}</Text>;
   }
 
   return (

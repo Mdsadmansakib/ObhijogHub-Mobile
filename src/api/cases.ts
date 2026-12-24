@@ -1,14 +1,33 @@
 import { post } from './client';
 import { downloadBinary } from './download';
-import type { CaseOut, Consent, Credentials, Draft, Finding, Items, Message, Notice } from './types';
+import type {
+  CaseOut,
+  Consent,
+  ContactChallenge,
+  Credentials,
+  Draft,
+  Finding,
+  InvitationToken,
+  Items,
+  Message,
+  NextSteps,
+  Notice,
+  UpdateChoices,
+  Witness,
+} from './types';
 
 export const caseActions = {
+  nextSteps: (c: Credentials) => post<NextSteps>('/cases/next-steps', c),
+  trainingConsent: (c: Credentials, granted: boolean) =>
+    post<{ training_consent: boolean }>('/cases/training-consent', { ...c, granted }),
+  inviteWitness: (c: Credentials, body: { label: string; relationship: string }) =>
+    post<InvitationToken>('/cases/witnesses', { ...c, ...body }),
+  listWitnesses: (c: Credentials) => post<Items<Witness>>('/cases/witnesses/list', c),
+  cancelWitness: (c: Credentials, witnessId: string) =>
+    post<Witness>(`/cases/witnesses/${encodeURIComponent(witnessId)}/cancel`, c),
   track: (c: Credentials) => post<CaseOut>('/cases/track', c),
   startOtp: (c: Credentials, phone: string) =>
-    post<{ challenge_id: string; expires_in_seconds: number; development_code: string | null; mode: string }>(
-      '/cases/identity/otp/start',
-      { ...c, phone },
-    ),
+    post<ContactChallenge>('/cases/identity/otp/start', { ...c, phone }),
   verifyOtp: (c: Credentials, challengeId: string, code: string) =>
     post<{ verified: boolean }>('/cases/identity/otp/verify', { ...c, challenge_id: challengeId, code }),
   upgrade: (
@@ -45,5 +64,13 @@ export const caseActions = {
   revokeConsent: (c: Credentials, consentId: string) =>
     post<{ revoked: boolean }>('/cases/consent/revoke', { ...c, consent_id: consentId }),
   listConsents: (c: Credentials) => post<Items<Consent>>('/cases/consent/list', c),
-  reportPack: async (c: Credentials) => downloadBinary('/cases/report-pack', c, `${c.complaint_id}.pdf`),
+  reportPack: (c: Credentials, uncoverPictures: boolean) =>
+    downloadBinary('/cases/report-pack', { ...c, uncover_pictures: uncoverPictures }, `${c.complaint_id}.pdf`),
+  updates: (c: Credentials) => post<UpdateChoices>('/cases/updates', c),
+  saveUpdates: (c: Credentials, sms: boolean, email: boolean) =>
+    post<UpdateChoices>('/cases/updates/save', { ...c, sms, email }),
+  startEmail: (c: Credentials, email: string) =>
+    post<ContactChallenge>('/cases/updates/email/start', { ...c, email }),
+  verifyEmail: (c: Credentials, challengeId: string, code: string) =>
+    post<UpdateChoices>('/cases/updates/email/verify', { ...c, challenge_id: challengeId, code }),
 };

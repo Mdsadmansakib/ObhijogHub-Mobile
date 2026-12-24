@@ -1,7 +1,7 @@
-import type { Credentials } from '../../../api/types';
+import type { CaseOut, Credentials } from '../../../api/types';
 
 export type SectionProps = {
   credentials: Credentials;
-  citizenToken: string | null;
+  caseData: CaseOut;
   onCaseChanged: () => void;
 };

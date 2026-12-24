@@ -25,7 +25,39 @@
     },
     "plugins": [
       "expo-secure-store",
-      "expo-sharing",
+      [
+        "expo-sharing",
+        {
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "image/*",
+              "text/plain"
+            ]
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose pictures to add as evidence.",
+          "cameraPermission": "Take pictures to add as evidence.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Keep the place with an evidence picture, only when you ask for it.",
+          "motionUsagePermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock the app when app lock is on."
+        }
+      ],
       "expo-router",
       "expo-status-bar",
       "expo-font"

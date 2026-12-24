@@ -7,6 +7,7 @@ import { adminApi } from '@/api';
 import type { AuditEntry } from '@/api/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
+import { featureText } from '@/i18n/features.locale';
 import { staffText } from '@/i18n/staff.locale';
 import { dateTime } from '@/i18n/statusLabels';
 import { colors } from '@/theme/colors';
@@ -22,6 +23,24 @@ export default function AdminAuditScreen() {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState('');
+
+  const f = featureText[lang];
+  const [intact, setIntact] = useState<boolean | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  async function verify() {
+    if (!session) return;
+    setChecking(true);
+    setError('');
+    setIntact(null);
+    try {
+      setIntact((await adminApi.verifyAudit(session.token)).intact);
+    } catch (cause) {
+      setError(errorMessage(cause, lang));
+    } finally {
+      setChecking(false);
+    }
+  }
 
   const load = useCallback(async () => {
     if (!session) return;
@@ -42,6 +61,12 @@ export default function AdminAuditScreen() {
   return (
     <ScreenContainer>
       <Text style={styles.muted}>{t.auditNote}</Text>
+      <Button mode="outlined" onPress={verify} loading={checking} disabled={checking}>
+        {f.verifyAudit}
+      </Button>
+      {intact === null ? null : (
+        <Text style={intact ? styles.good : styles.bad}>{intact ? f.auditIntact : f.auditBroken}</Text>
+      )}
       <ErrorBanner message={error} />
       {items.map((item) => (
         <List.Item
@@ -73,5 +98,7 @@ export default function AdminAuditScreen() {
 
 const styles = StyleSheet.create({
   muted: { fontSize: 12, color: colors.textMuted, marginBottom: 8 },
+  good: { color: colors.success, fontWeight: '700' },
+  bad: { color: colors.critical, fontWeight: '700' },
   row: { flexDirection: 'row', gap: 8, marginTop: 8 },
 });

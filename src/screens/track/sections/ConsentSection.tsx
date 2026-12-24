@@ -6,13 +6,21 @@ import type { Consent } from '../../../api/types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { caseText } from '../../../i18n/caseWorkspace.locale';
 import { errorMessage } from '../../../utils/errorMessage';
+import { featureText } from '../../../i18n/features.locale';
+import ChoiceChips from '@/components/ChoiceChips';
+import TextField from '@/components/TextField';
 import ErrorBanner from '../../../components/ErrorBanner';
 import { colors } from '../../../theme/colors';
 import type { SectionProps } from './types';
 
-export default function ConsentSection({ credentials }: SectionProps) {
+export default function ConsentSection({ credentials, caseData }: SectionProps) {
   const { lang } = useLanguage();
   const t = caseText[lang];
+  const f = featureText[lang];
+  const officer = caseData.assigned_officer_id;
+  const verified = caseData.privacy_level >= 2;
+  const [fields, setFields] = useState<'phone' | 'phone,name'>('phone');
+  const [purpose, setPurpose] = useState('');
   const [items, setItems] = useState<Consent[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -30,6 +38,21 @@ export default function ConsentSection({ credentials }: SectionProps) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-mount
     load();
   }, [load]);
+
+  async function grant() {
+    if (!officer) return;
+    setBusy('grant');
+    setError('');
+    try {
+      await caseActions.grantConsent(credentials, officer, purpose.trim(), fields);
+      setPurpose('');
+      await load();
+    } catch (cause) {
+      setError(errorMessage(cause, lang));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function revoke(id: string) {
     setBusy(id);
@@ -64,6 +87,27 @@ export default function ConsentSection({ credentials }: SectionProps) {
         ))
       )}
       <ErrorBanner message={error} />
+
+      <Text variant="titleSmall">{f.grantConsent}</Text>
+      {officer && verified ? (
+        <>
+          <Text style={styles.meta}>{f.grantNote}</Text>
+          <ChoiceChips
+            value={fields}
+            onChange={setFields}
+            options={[
+              { value: 'phone' as const, label: f.phoneOnly },
+              ...(caseData.privacy_level >= 3 ? [{ value: 'phone,name' as const, label: f.phoneAndName }] : []),
+            ]}
+          />
+          <TextField label={f.purpose} value={purpose} onChangeText={setPurpose} maxLength={300} />
+          <Button mode="outlined" onPress={grant} loading={busy === 'grant'} disabled={!!busy || purpose.trim().length < 10}>
+            {f.grantConsent}
+          </Button>
+        </>
+      ) : (
+        <Text style={styles.muted}>{officer ? f.grantNeedsPhone : f.grantNeedsOfficer}</Text>
+      )}
     </View>
   );
 }

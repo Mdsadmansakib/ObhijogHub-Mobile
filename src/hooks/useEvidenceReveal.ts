@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { deleteCachedFile } from '@/api/download';
+import { deleteCachedFile } from '@/storage/privateFiles';
 
 /** Tracks revealed evidence image URIs per evidence id, cleaning up cached files on hide/unmount. */
 export function useEvidenceReveal() {

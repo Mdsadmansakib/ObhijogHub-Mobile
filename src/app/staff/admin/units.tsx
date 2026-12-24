@@ -7,9 +7,13 @@ import Panel from '@/components/Panel';
 import ChoiceChips from '@/components/ChoiceChips';
 import ErrorBanner from '@/components/ErrorBanner';
 import { adminApi } from '@/api';
-import type { StaffUnit } from '@/api/types';
+import type { ReadyCase, StaffUnit } from '@/api/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
+import { districtLabel } from '@/i18n/districts';
+import { featureText } from '@/i18n/features.locale';
+import { serverText } from '@/i18n/serverText';
+import { statusLabel } from '@/i18n/statusLabels';
 import { staffText } from '@/i18n/staff.locale';
 import { colors } from '@/theme/colors';
 import { errorMessage } from '@/utils/errorMessage';
@@ -26,6 +30,8 @@ export default function AdminUnitsScreen() {
   const [hasMore, setHasMore] = useState(false);
   const [name, setName] = useState('');
   const [pilotEnabled, setPilotEnabled] = useState(false);
+  const f = featureText[lang];
+  const [ready, setReady] = useState<ReadyCase[]>([]);
   const [routeCaseId, setRouteCaseId] = useState('');
   const [routeUnitId, setRouteUnitId] = useState('');
   const [routeReason, setRouteReason] = useState('');
@@ -36,7 +42,11 @@ export default function AdminUnitsScreen() {
   const load = useCallback(async () => {
     if (!token) return;
     try {
-      const data = await adminApi.units(token, PAGE_SIZE + 1, offset);
+      const [data, readyCases] = await Promise.all([
+        adminApi.units(token, PAGE_SIZE + 1, offset),
+        adminApi.readyToRoute(token),
+      ]);
+      setReady(readyCases.items);
       setHasMore(data.items.length > PAGE_SIZE);
       setUnits(data.items.slice(0, PAGE_SIZE));
     } catch (cause) {
@@ -73,9 +83,10 @@ export default function AdminUnitsScreen() {
     setRouteResult('');
     try {
       const result = await adminApi.routeCase(routeCaseId.trim(), routeUnitId.trim(), routeReason.trim(), token);
-      setRouteResult(result.notice || t.routeSaved);
+      setRouteResult(result.notice ? serverText(result.notice, lang) : t.routeSaved);
       setRouteCaseId('');
       setRouteReason('');
+      await load();
     } catch (cause) {
       setError(errorMessage(cause, lang));
     } finally {
@@ -121,7 +132,25 @@ export default function AdminUnitsScreen() {
       <Panel>
         <Text variant="titleMedium">{t.route}</Text>
         <Text style={styles.muted}>{t.routeNotice}</Text>
-        <TextField label={t.caseId} value={routeCaseId} onChangeText={setRouteCaseId} />
+        <Text variant="titleSmall">{f.readyToRoute}</Text>
+        {ready.length ? (
+          <ChoiceChips
+            value={routeCaseId}
+            onChange={setRouteCaseId}
+            options={ready.map((item) => ({
+              value: item.id,
+              label: [
+                item.complaint_id,
+                statusLabel(item.severity, lang),
+                item.district ? districtLabel(item.district, lang) : '',
+              ]
+                .filter(Boolean)
+                .join(' \u00b7 '),
+            }))}
+          />
+        ) : (
+          <Text style={styles.muted}>{f.noneReady}</Text>
+        )}
         <Text variant="titleSmall">{t.units}</Text>
         <ChoiceChips
           value={routeUnitId}

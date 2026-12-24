@@ -111,7 +111,7 @@ export function CitizenAuthProvider({ children }: { children: React.ReactNode })
   const completeOnboarding = useCallback(() => {
     setSession((current) => {
       if (!current) return current;
-      const next = { ...current, onboarding_required: false };
+      const next = { ...current, onboarding_required: false, identity_verified: true };
       void saveJson(STORAGE_KEYS.citizen, next);
       return next;
     });

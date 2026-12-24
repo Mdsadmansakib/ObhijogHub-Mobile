@@ -4,6 +4,8 @@ import * as SecureStore from 'expo-secure-store';
 const CITIZEN_KEY = 'obhijoghub.citizen_session';
 const STAFF_KEY = 'obhijoghub.staff_session';
 const LANG_KEY = 'obhijoghub.language';
+const DEVICE_KEY = 'obhijoghub.device';
+const SAFETY_KEY = 'obhijoghub.safety';
 
 // expo-secure-store has no web implementation (its web build is an empty stub), so the
 // browser preview falls back to localStorage, which is not encryption-at-rest like Keychain
@@ -34,4 +36,4 @@ export async function clearKey(key: string) {
   await SecureStore.deleteItemAsync(key);
 }
 
-export const STORAGE_KEYS = { citizen: CITIZEN_KEY, staff: STAFF_KEY, lang: LANG_KEY };
+export const STORAGE_KEYS = { citizen: CITIZEN_KEY, staff: STAFF_KEY, lang: LANG_KEY, device: DEVICE_KEY, safety: SAFETY_KEY };

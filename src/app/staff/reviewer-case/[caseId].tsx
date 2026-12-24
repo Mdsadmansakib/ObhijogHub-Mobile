@@ -9,6 +9,12 @@ import TextField from '@/components/TextField';
 import Section from '@/components/Section';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import ErrorBanner from '@/components/ErrorBanner';
+import CaseFacts from '@/components/CaseFacts';
+import ReviewTools from '@/screens/staff/ReviewTools';
+import { useCategories } from '@/hooks/useCategories';
+import { featureText } from '@/i18n/features.locale';
+import EvidenceFacts from '@/components/EvidenceFacts';
+import { evidenceText } from '@/i18n/evidence.locale';
 import ForensicsPanel from '@/components/ForensicsPanel';
 import { SeverityChip, StatusPill } from '@/components/StatusChip';
 import { reviewApi } from '@/api';
@@ -16,6 +22,7 @@ import type { AbusePrediction, Message, ReviewCaseDetail, StaffEvidenceItem, Wit
 import { useEvidenceReveal } from '@/hooks/useEvidenceReveal';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
+import { signalList } from '@/i18n/safetySignals';
 import { staffText } from '@/i18n/staff.locale';
 import { dateTime, statusLabel } from '@/i18n/statusLabels';
 import { errorMessage } from '@/utils/errorMessage';
@@ -38,6 +45,9 @@ export default function ReviewerCaseDetailScreen() {
   const [newNote, setNewNote] = useState('');
   const [newMessage, setNewMessage] = useState('');
   const [severity, setSeverity] = useState('Medium');
+  const [category, setCategory] = useState('');
+  const { categories, label } = useCategories();
+  const f = featureText[lang];
   const [decisionReason, setDecisionReason] = useState('');
   const [error, setError] = useState('');
   const [confirmingFalse, setConfirmingFalse] = useState(false);
@@ -57,6 +67,7 @@ export default function ReviewerCaseDetailScreen() {
       ]);
       setDetail(d);
       setSeverity(d.severity);
+      setCategory((current) => current || d.current_type || '');
       setNotes(n.items);
       setMessages(m.items);
       setPredictions(p.items);
@@ -84,11 +95,14 @@ export default function ReviewerCaseDetailScreen() {
     );
   }
 
+  const reported = signalList(detail.safety_signals, lang);
+  const automatic = signalList(detail.ai_signals, lang);
+
   async function decide() {
     setBusy(true);
     setError('');
     try {
-      await reviewApi.decide(caseId, severity, decisionReason.trim(), null, token);
+      await reviewApi.decide(caseId, severity, decisionReason.trim(), category || null, token);
       setDecisionReason('');
       await load();
     } catch (cause) {
@@ -195,6 +209,9 @@ export default function ReviewerCaseDetailScreen() {
         <StatusPill status={detail.status} />
       </View>
       <Text style={styles.description}>{detail.description}</Text>
+      <CaseFacts data={{ ...detail, abuse_type: detail.current_type }} plainLinks />
+      {reported ? <Text style={styles.muted}>{`${f.signals} (${f.signalsReporter}): ${reported}`}</Text> : null}
+      {automatic ? <Text style={styles.muted}>{`${f.signals} (${f.signalsAi}): ${automatic}`}</Text> : null}
       {detail.status === 'Submitted' ? (
         <Text style={styles.clock}>
           {detail.review_due_at ? `${t.due}: ${dateTime(detail.review_due_at, lang)}` : t.noTarget}
@@ -211,6 +228,12 @@ export default function ReviewerCaseDetailScreen() {
             value={severity}
             onChange={setSeverity}
             options={['Low', 'Medium', 'High', 'Critical'].map((value) => ({ value, label: statusLabel(value, lang) }))}
+          />
+          <Text variant="titleSmall">{f.category}</Text>
+          <ChoiceChips
+            value={category}
+            onChange={(value) => setCategory(value === category ? '' : value)}
+            options={categories.map((item) => ({ value: item.slug, label: label(item.slug) }))}
           />
           <TextField label={t.reason} value={decisionReason} onChangeText={setDecisionReason} />
           <Button mode="contained" onPress={decide} loading={busy} disabled={busy || decisionReason.trim().length < 5}>
@@ -239,7 +262,7 @@ export default function ReviewerCaseDetailScreen() {
           </Button>
           {predictions.map((prediction) => (
             <View key={prediction.id} style={styles.predictionRow}>
-              <Text style={styles.predictionLabel}>{`${prediction.label} (${Math.round(prediction.confidence * 100)}%)`}</Text>
+              <Text style={styles.predictionLabel}>{`${label(prediction.label)} (${Math.round(prediction.confidence * 100)}%)`}</Text>
               <View style={styles.row}>
                 <Chip compact>{statusLabel(prediction.review_state, lang)}</Chip>
                 {prediction.review_state === 'pending' ? (
@@ -266,10 +289,12 @@ export default function ReviewerCaseDetailScreen() {
               <Text style={styles.evidenceName}>{item.filename}</Text>
               {item.uploader_role ? <Chip compact style={styles.chip}>{statusLabel(item.uploader_role, lang)}</Chip> : null}
               <Text style={styles.muted}>SHA-256 {item.sha256}</Text>
+              <EvidenceFacts item={item} />
+              {item.possibly_explicit ? <Text style={styles.muted}>{evidenceText[lang].sensitive}</Text> : null}
               {item.derivative_available ? (
                 revealed[item.id] ? (
                   <>
-                    <Image source={{ uri: revealed[item.id] }} style={styles.evidenceImage} resizeMode="contain" />
+                    <Image source={{ uri: revealed[item.id] }} style={styles.evidenceImage} resizeMode="contain" accessibilityLabel={evidenceText[lang].picture} />
                     <Button mode="text" compact onPress={() => hide(item.id)}>
                       {t.hideEvidence}
                     </Button>
@@ -317,6 +342,8 @@ export default function ReviewerCaseDetailScreen() {
           )}
         </View>
       </Section>
+
+      <ReviewTools detail={detail} token={token} isAdmin={session?.role === 'administrator'} onChanged={load} />
 
       <Section title={t.notes} icon="note-text-outline">
         <View style={styles.sectionBody}>

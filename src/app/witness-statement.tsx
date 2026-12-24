@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import * as DocumentPicker from 'expo-document-picker';
 import { Button, Checkbox, Text } from 'react-native-paper';
 import { useLocalSearchParams } from 'expo-router';
 import ScreenContainer from '@/components/ScreenContainer';
+import EvidenceUpload from '@/components/EvidenceUpload';
 import TextField from '@/components/TextField';
 import ErrorBanner from '@/components/ErrorBanner';
 import { witnessApi } from '@/api';
-import type { PickedFile } from '@/api/evidence';
 import type { WitnessInvitationView } from '@/api/types';
 import { useLanguage } from '@/context/LanguageContext';
+import { serverText } from '@/i18n/serverText';
 import { witnessText } from '@/i18n/witness.locale';
 import { statusLabel, dateTime } from '@/i18n/statusLabels';
 import { errorMessage } from '@/utils/errorMessage';
@@ -27,8 +26,6 @@ export default function WitnessStatementScreen() {
   const [contactConsent, setContactConsent] = useState(false);
   const [truthAttested, setTruthAttested] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [picked, setPicked] = useState<PickedFile | null>(null);
-  const [approved, setApproved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -65,39 +62,6 @@ export default function WitnessStatementScreen() {
     }
   }
 
-  async function pickFile() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (permission.granted) {
-      const result = await ImagePicker.launchImageLibraryAsync({ quality: 0.9 });
-      if (!result.canceled && result.assets?.[0]) {
-        const asset = result.assets[0];
-        setPicked({ uri: asset.uri, name: asset.fileName || 'evidence.jpg', type: asset.mimeType || 'image/jpeg' });
-        return;
-      }
-    }
-    const docResult = await DocumentPicker.getDocumentAsync({ type: ['image/*', 'video/*', 'audio/*'] });
-    if (!docResult.canceled && docResult.assets?.[0]) {
-      const asset = docResult.assets[0];
-      setPicked({ uri: asset.uri, name: asset.name, type: asset.mimeType || 'application/octet-stream' });
-    }
-  }
-
-  async function uploadEvidence() {
-    if (!picked || !approved) return;
-    setBusy(true);
-    setError('');
-    try {
-      await witnessApi.uploadEvidence(token.trim(), picked, approved);
-      setPicked(null);
-      setApproved(false);
-      await open();
-    } catch (cause) {
-      setError(errorMessage(cause, lang));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <ScreenContainer>
       <Text style={styles.intro}>{t.intro}</Text>
@@ -120,7 +84,7 @@ export default function WitnessStatementScreen() {
           {invitation.guidance ? (
             <>
               <Text style={styles.label}>{t.guidance}</Text>
-              <Text style={styles.value}>{invitation.guidance}</Text>
+              <Text style={styles.value}>{serverText(invitation.guidance, lang)}</Text>
             </>
           ) : null}
 
@@ -161,18 +125,11 @@ export default function WitnessStatementScreen() {
           {invitation.can_upload_evidence ? (
             <View style={styles.form}>
               <Text variant="titleSmall">{t.uploadEvidence}</Text>
-              {picked ? <Text style={styles.value}>{picked.name}</Text> : null}
-              <Button mode="outlined" onPress={pickFile}>
-                {t.pickFile}
-              </Button>
-              <Checkbox.Item
-                label={t.approveUpload}
-                status={approved ? 'checked' : 'unchecked'}
-                onPress={() => setApproved(!approved)}
+              <EvidenceUpload
+                forWitness
+                upload={(file, options) => witnessApi.uploadEvidence(token.trim(), file, options)}
+                onUploaded={open}
               />
-              <Button mode="contained" onPress={uploadEvidence} loading={busy} disabled={busy || !picked || !approved}>
-                {t.upload}
-              </Button>
             </View>
           ) : (
             <Text style={styles.muted}>{t.cannotUpload}</Text>

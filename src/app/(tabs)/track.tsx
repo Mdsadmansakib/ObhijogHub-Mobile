@@ -8,7 +8,9 @@ import TextField from '@/components/TextField';
 import ErrorBanner from '@/components/ErrorBanner';
 import { useLanguage } from '@/context/LanguageContext';
 import { caseActions } from '@/api';
+import { common } from '@/i18n/common';
 import { trackText } from '@/i18n/track.locale';
+import { setOpenCase } from '@/storage/openCase';
 import { colors } from '@/theme/colors';
 import { errorMessage } from '@/utils/errorMessage';
 
@@ -28,7 +30,8 @@ export default function TrackScreen() {
     setBusy(true);
     try {
       await caseActions.track(credentials);
-      router.push({ pathname: '/case-detail', params: credentials });
+      setOpenCase(credentials);
+      router.push('/case-detail');
     } catch (cause) {
       setError(errorMessage(cause, lang));
     } finally {
@@ -54,7 +57,13 @@ export default function TrackScreen() {
         onChangeText={setPassphrase}
         secureTextEntry={secure}
         autoCapitalize="none"
-        right={<TextInput.Icon icon={secure ? 'eye' : 'eye-off'} onPress={() => setSecure(!secure)} />}
+        right={(
+          <TextInput.Icon
+            icon={secure ? 'eye' : 'eye-off'}
+            accessibilityLabel={secure ? common[lang].showSecret : common[lang].hideSecret}
+            onPress={() => setSecure(!secure)}
+          />
+        )}
         style={styles.input}
       />
 

@@ -1,0 +1,105 @@
+name: Verify app and backend
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App types, lint, tests and Android bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npx expo export --platform android
+
+  api:
+    name: API tests and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e '.[dev]'
+      - run: python -m pytest -q --cov=app --cov-fail-under=60
+      - run: python -m ruff check app tests scripts
+
+  ml:
+    name: AI model service tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend/ml-service
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e '.[dev]'
+      - run: python -m pytest -q
+      - run: python -m ruff check app tests
+
+  postgres:
+    name: Fresh PostgreSQL migration and seed
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: obhijoghub_ci
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: obhijoghub_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U obhijoghub_ci -d obhijoghub_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg://obhijoghub_ci:local-ci-only@127.0.0.1:5432/obhijoghub_ci
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e '.[dev]'
+      - run: python -m alembic upgrade head
+      - name: Check that the models and migrations agree
+        run: python -m alembic check
+      - name: Seed twice to check repeatability
+        run: |
+          python scripts/seed_demo_data.py
+          python scripts/seed_demo_data.py

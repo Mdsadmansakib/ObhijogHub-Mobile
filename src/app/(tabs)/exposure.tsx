@@ -5,6 +5,8 @@ import { useRouter } from 'expo-router';
 import ScreenContainer from '@/components/ScreenContainer';
 import EmergencyBanner from '@/components/EmergencyBanner';
 import TextField from '@/components/TextField';
+import IpCheck from '@/components/IpCheck';
+import PasswordCheck from '@/components/PasswordCheck';
 import Section from '@/components/Section';
 import ErrorBanner from '@/components/ErrorBanner';
 import { exposureApi } from '@/api';
@@ -73,6 +75,8 @@ export default function ExposureScreen() {
         <Button mode="contained" onPress={() => router.navigate({ pathname: '/citizen-auth', params: { intent: 'exposure' } })}>
           {common[lang].signIn}
         </Button>
+        <PasswordCheck />
+        <IpCheck />
         <EmergencyBanner />
       </ScreenContainer>
     );
@@ -201,6 +205,9 @@ export default function ExposureScreen() {
           <Text style={styles.attribution}>{result.attribution}</Text>
         </View>
       ) : null}
+
+      <PasswordCheck />
+      <IpCheck />
 
       <Section title={t.monitoring} icon="radar">
         <View style={styles.sectionBody}>

@@ -7,9 +7,13 @@ import EmergencyBanner from '@/components/EmergencyBanner';
 import Panel from '@/components/Panel';
 import Steps from '@/components/Steps';
 import { useLanguage } from '@/context/LanguageContext';
+import { useModules } from '@/hooks/useModules';
 import { useStartReport } from '@/hooks/useStartReport';
 import { homeText } from '@/i18n/home.locale';
+import { captureText } from '@/i18n/capture.locale';
 import { common } from '@/i18n/common';
+import { featureText } from '@/i18n/features.locale';
+import { vaultText } from '@/i18n/vault.locale';
 import { colors, radius } from '@/theme/colors';
 
 export default function HomeScreen() {
@@ -17,7 +21,9 @@ export default function HomeScreen() {
   const { lang, toggle } = useLanguage();
   const t = homeText[lang];
   const ui = common[lang];
+  const f = featureText[lang];
   const startReport = useStartReport();
+  const modules = useModules();
 
   const levels = [
     { icon: 'incognito', title: t.anonymousTitle, body: t.anonymousBody },
@@ -53,6 +59,24 @@ export default function HomeScreen() {
       </View>
 
       <EmergencyBanner />
+
+      <Panel>
+        <Text variant="titleMedium">{f.quickHelp}</Text>
+        <Button mode="contained-tonal" icon="lifebuoy" onPress={() => router.navigate('/help-guides')}>
+          {f.helpGuides}
+        </Button>
+        <Button mode="contained-tonal" icon="blur" onPress={() => router.navigate('/capture')}>
+          {captureText[lang].open}
+        </Button>
+        {modules.vault ? (
+          <Button mode="contained-tonal" icon="safe" onPress={() => router.navigate('/vault')}>
+            {vaultText[lang].title}
+          </Button>
+        ) : null}
+        <Button mode="contained-tonal" icon="text-search" onPress={() => router.navigate('/text-check')}>
+          {f.textCheck}
+        </Button>
+      </Panel>
 
       <Panel>
         <Text variant="titleMedium">{t.levelsTitle}</Text>

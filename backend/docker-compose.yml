@@ -1,0 +1,94 @@
+name: obhijoghub-mobile
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: obhijoghub_mobile
+      POSTGRES_USER: obhijoghub_mobile
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python scripts/create_env.py first}
+    ports:
+      # 5433, so it can run beside the web project's database on 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U obhijoghub_mobile"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: &database ${DATABASE_URL:-postgresql+psycopg://obhijoghub_mobile:${POSTGRES_PASSWORD}@db:5432/obhijoghub_mobile}
+      EVIDENCE_STORAGE_DIR: /data/evidence
+      IDENTITY_DOCUMENT_STORAGE_DIR: /data/identity-documents
+      TESSERACT_CMD: ""
+    ports:
+      # All interfaces, so a phone on the same Wi-Fi can reach it. Set API_BIND=127.0.0.1 on a
+      # public server, where only Caddy should be reachable.
+      - "${API_BIND:-0.0.0.0}:8010:8010"
+    volumes:
+      - storage:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  # Daily copies in backend/backups, and a monthly test that the newest one can be restored.
+  backup:
+    image: postgres:16-alpine
+    command: ["sh", "/deploy/backup.sh"]
+    environment:
+      DATABASE_URL: *database
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./deploy:/deploy:ro
+      - ./backups:/backups
+      - storage:/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  # docker compose --profile scan up -d     (about 1.5 GB of memory)
+  clamav:
+    image: clamav/clamav:stable
+    profiles: [scan]
+    volumes:
+      - clamav:/var/lib/clamav
+    restart: unless-stopped
+  # docker compose --profile ai up -d       (download the models first; see the README)
+  ml:
+    build: ./ml-service
+    profiles: [ai]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      ML_INTERNAL_TOKEN: ${ML_INTERNAL_TOKEN:-}
+      NUDITY_MODEL_PATH: /models/nudity
+      FACE_SWAP_MODEL_PATH: /models/face_swap
+      AI_IMAGE_MODEL_PATH: /models/ai_image
+      AI_IMAGE_SUSPECT_LABEL: LABEL_0
+      VOICE_CLONE_MODEL_PATH: /models/voice_mo:/models/voice_itw
+    volumes:
+      - ./ml-service/models:/models:ro
+    restart: unless-stopped
+  # docker compose --profile https up -d    (needs a public domain; see the README)
+  caddy:
+    image: caddy:2-alpine
+    profiles: [https]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on:
+      - api
+    restart: unless-stopped
+volumes:
+  pgdata:
+  storage:
+  clamav:
+  caddy:

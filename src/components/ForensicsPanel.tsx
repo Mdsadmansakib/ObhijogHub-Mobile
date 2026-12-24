@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Linking, StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import * as Clipboard from 'expo-clipboard';
-import { deleteCachedFile } from '@/api/download';
+import { deleteCachedFile } from '@/storage/privateFiles';
 import { ApiError } from '@/api/client';
 import type { ForensicModelCheck, ForensicReport } from '@/api/types';
 import { useLanguage } from '@/context/LanguageContext';
@@ -180,7 +180,7 @@ export default function ForensicsPanel({ load, loadMap }: Props) {
       {checks.error_level ? (
         mapUri ? (
           <>
-            <Image source={{ uri: mapUri }} style={styles.mapImage} resizeMode="contain" />
+            <Image source={{ uri: mapUri }} style={styles.mapImage} resizeMode="contain" accessibilityLabel={t.map} />
             <Text style={styles.muted}>{t.mapNote}</Text>
             <Button mode="text" compact onPress={hideMap}>
               {t.hideMap}

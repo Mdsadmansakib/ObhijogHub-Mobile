@@ -9,6 +9,8 @@ import { statusLabel } from '../../../i18n/statusLabels';
 import { errorMessage } from '../../../utils/errorMessage';
 import ChoiceChips from '@/components/ChoiceChips';
 import TextField from '@/components/TextField';
+import SwitchRow from '@/components/SwitchRow';
+import { evidenceText } from '@/i18n/evidence.locale';
 import ErrorBanner from '../../../components/ErrorBanner';
 import { colors } from '../../../theme/colors';
 import type { SectionProps } from './types';
@@ -18,6 +20,7 @@ export default function ActionsSection({ credentials, onCaseChanged }: SectionPr
   const t = caseText[lang];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [uncover, setUncover] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
   const [severity, setSeverity] = useState<'Medium' | 'High' | 'Critical'>('High');
   const [severityReason, setSeverityReason] = useState('');
@@ -41,7 +44,7 @@ export default function ActionsSection({ credentials, onCaseChanged }: SectionPr
     setBusy(true);
     setError('');
     try {
-      await caseActions.reportPack(credentials);
+      await caseActions.reportPack(credentials, uncover);
     } catch (cause) {
       setError(errorMessage(cause, lang));
     } finally {
@@ -93,6 +96,14 @@ export default function ActionsSection({ credentials, onCaseChanged }: SectionPr
 
   return (
     <View style={styles.container}>
+      <ErrorBanner message={error} />
+      <SwitchRow
+        label={evidenceText[lang].uncoverPdf}
+        note={evidenceText[lang].uncoverPdfNote}
+        value={uncover}
+        onChange={setUncover}
+        disabled={busy}
+      />
       <Button mode="contained" onPress={downloadPack} loading={busy} disabled={busy}>
         {t.downloadPack}
       </Button>
@@ -139,8 +150,6 @@ export default function ActionsSection({ credentials, onCaseChanged }: SectionPr
       <Button mode="outlined" onPress={appeal} loading={busy} disabled={busy || appealStatement.trim().length < 50}>
         {t.submitAppeal}
       </Button>
-
-      <ErrorBanner message={error} />
     </View>
   );
 }

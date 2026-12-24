@@ -4,10 +4,12 @@ import { Button, Text } from 'react-native-paper';
 import { caseActions } from '../../../api';
 import type { Notice } from '../../../api/types';
 import { useLanguage } from '../../../context/LanguageContext';
+import { serverText } from '../../../i18n/serverText';
 import { dateTime } from '../../../i18n/statusLabels';
 import { errorMessage } from '../../../utils/errorMessage';
 import ErrorBanner from '../../../components/ErrorBanner';
 import { colors } from '../../../theme/colors';
+import CaseUpdates from './CaseUpdates';
 import type { SectionProps } from './types';
 
 export default function NotificationsSection({ credentials }: SectionProps) {
@@ -45,7 +47,7 @@ export default function NotificationsSection({ credentials }: SectionProps) {
       ) : (
         items.map((item) => (
           <View key={item.id} style={styles.item}>
-            <Text style={!item.read ? styles.unread : undefined}>{item.text}</Text>
+            <Text style={!item.read ? styles.unread : undefined}>{serverText(item.text, lang)}</Text>
             <Text style={styles.time}>{dateTime(item.at, lang)}</Text>
           </View>
         ))
@@ -56,6 +58,7 @@ export default function NotificationsSection({ credentials }: SectionProps) {
           {lang === 'bn' ? 'সব পঠিত চিহ্নিত করুন' : 'Mark all read'}
         </Button>
       ) : null}
+      <CaseUpdates credentials={credentials} />
     </View>
   );
 }

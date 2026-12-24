@@ -1,0 +1,19 @@
+# EAS uses this file instead of .gitignore, so it repeats those rules and leaves out the backend.
+backend/
+node_modules/
+.expo/
+dist/
+web-build/
+.kotlin/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.env
+.env*.local
+*.tsbuildinfo
+/ios
+/android
+.claude/

@@ -1,11 +1,12 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Chip, List, Text } from 'react-native-paper';
+import { Button, Chip, Text } from 'react-native-paper';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import ScreenContainer from '@/components/ScreenContainer';
 import ChoiceChips from '@/components/ChoiceChips';
 import TextField from '@/components/TextField';
 import LoadingView from '@/components/LoadingView';
+import MenuItem from '@/components/MenuItem';
 import Panel from '@/components/Panel';
 import QueueRow from '@/components/QueueRow';
 import ErrorBanner from '@/components/ErrorBanner';
@@ -14,6 +15,9 @@ import type { PoliceQueueItem } from '@/api/police';
 import type { AppealSummary, QueueItem } from '@/api/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
+import VolunteerPanel from '@/screens/staff/VolunteerPanel';
+import { featureText } from '@/i18n/features.locale';
+import { modulesText } from '@/i18n/modules.locale';
 import { staffText } from '@/i18n/staff.locale';
 import { dateTime, statusLabel } from '@/i18n/statusLabels';
 import { errorMessage } from '@/utils/errorMessage';
@@ -25,6 +29,7 @@ export default function StaffHomeScreen() {
   const router = useRouter();
   const { lang } = useLanguage();
   const t = staffText[lang];
+  const f = featureText[lang];
   const { session, loading, logout } = useStaffAuth();
   const [reviewQueue, setReviewQueue] = useState<QueueItem[] | null>(null);
   const [queueTotal, setQueueTotal] = useState(0);
@@ -214,10 +219,29 @@ export default function StaffHomeScreen() {
                   title={item.complaint_id}
                   severity={item.severity}
                   status={item.status}
+                  detail={
+                    item.claim_due_at && !item.claim_overdue
+                      ? `${f.claimDue}: ${dateTime(item.claim_due_at, lang)}`
+                      : undefined
+                  }
+                  alert={
+                    item.claim_overdue
+                      ? [
+                          f.claimOverdue,
+                          item.escalation_level === 2
+                            ? f.escalatedDistrict
+                            : item.escalation_level === 1
+                              ? f.escalatedSupervisor
+                              : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' \u00b7 ')
+                      : undefined
+                  }
                   onPress={() =>
                     router.push({
                       pathname: '/staff/police-case/[caseId]',
-                      params: { caseId: item.id, complaintId: item.complaint_id, caseStatus: item.status },
+                      params: { caseId: item.id },
                     })
                   }
                 />
@@ -227,51 +251,29 @@ export default function StaffHomeScreen() {
         </View>
       ) : null}
 
+      {session.role === 'volunteer' ? <VolunteerPanel token={session.token} /> : null}
+
       {isAdmin ? (
         <View style={styles.section}>
           <Text variant="titleMedium">{t.adminTools}</Text>
           <Panel style={styles.tools}>
-            <List.Item
-              title={t.units}
-              right={(props) => <List.Icon {...props} icon="chevron-right" />}
-              left={(props) => <List.Icon {...props} icon="office-building-outline" />}
-              onPress={() => router.push('/staff/admin/units')}
-            />
-            <List.Item
-              title={t.staffList}
-              right={(props) => <List.Icon {...props} icon="chevron-right" />}
-              left={(props) => <List.Icon {...props} icon="account-group-outline" />}
-              onPress={() => router.push('/staff/admin/staff')}
-            />
-            <List.Item
-              title={t.support}
-              right={(props) => <List.Icon {...props} icon="chevron-right" />}
-              left={(props) => <List.Icon {...props} icon="phone-outline" />}
-              onPress={() => router.push('/staff/admin/support')}
-            />
-            <List.Item
-              title={t.audit}
-              right={(props) => <List.Icon {...props} icon="chevron-right" />}
-              left={(props) => <List.Icon {...props} icon="file-document-outline" />}
-              onPress={() => router.push('/staff/admin/audit')}
-            />
-            <List.Item
-              title={t.analytics}
-              right={(props) => <List.Icon {...props} icon="chevron-right" />}
-              left={(props) => <List.Icon {...props} icon="chart-bar" />}
-              onPress={() => router.push('/staff/admin/analytics')}
-            />
-            <List.Item
-              title={t.responseTargets}
-              right={(props) => <List.Icon {...props} icon="chevron-right" />}
-              left={(props) => <List.Icon {...props} icon="timer-outline" />}
-              onPress={() => router.push('/staff/admin/response-targets')}
-            />
+            <MenuItem title={t.units} icon="office-building-outline" onPress={() => router.push('/staff/admin/units')} />
+            <MenuItem title={t.staffList} icon="account-group-outline" onPress={() => router.push('/staff/admin/staff')} />
+            <MenuItem title={t.support} icon="phone-outline" onPress={() => router.push('/staff/admin/support')} />
+            <MenuItem title={t.audit} icon="file-document-outline" onPress={() => router.push('/staff/admin/audit')} />
+            <MenuItem title={t.analytics} icon="chart-bar" onPress={() => router.push('/staff/admin/analytics')} />
+            <MenuItem title={t.responseTargets} icon="timer-outline" onPress={() => router.push('/staff/admin/response-targets')} />
+            <MenuItem title={modulesText[lang].title} icon="toggle-switch-outline" onPress={() => router.push('/staff/admin/modules')} />
+            <MenuItem title={f.automation} icon="calendar-clock-outline" onPress={() => router.push('/staff/admin/automation')} />
+            <MenuItem title={f.rules} icon="scale-balance" onPress={() => router.push('/staff/admin/rules')} />
           </Panel>
         </View>
       ) : null}
 
-      <Button mode="outlined" onPress={signOut} style={styles.signOut}>
+      <Button mode="text" onPress={() => router.push('/staff/password')} style={styles.signOut}>
+        {f.changePassword}
+      </Button>
+      <Button mode="outlined" onPress={signOut}>
         {t.signOut}
       </Button>
     </ScreenContainer>

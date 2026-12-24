@@ -7,6 +7,7 @@ import ChoiceChips from '@/components/ChoiceChips';
 import TextField from '@/components/TextField';
 import Panel from '@/components/Panel';
 import ErrorBanner from '@/components/ErrorBanner';
+import StaffManager, { STAFF_ROLES } from '@/screens/staff/StaffManager';
 import type { StaffRole, StaffUnit, StaffUserOut } from '@/api/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
@@ -31,6 +32,7 @@ export default function AdminStaffScreen() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<StaffRole>('reviewer');
   const [unitId, setUnitId] = useState('');
+  const [managed, setManaged] = useState<StaffUserOut | null>(null);
   const [secret, setSecret] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -89,6 +91,9 @@ export default function AdminStaffScreen() {
         <List.Item
           key={item.id}
           title={item.email}
+          accessibilityRole="button"
+          onPress={() => setManaged(item)}
+          right={(props) => <List.Icon {...props} icon="pencil-outline" />}
           description={`${statusLabel(item.role, lang)}${item.unit_id ? ` \u00b7 ${units.find((unit) => unit.id === item.unit_id)?.name ?? item.unit_id}` : ''}${item.active ? '' : ` \u00b7 ${t.inactive}`}`}
         />
       ))}
@@ -108,6 +113,17 @@ export default function AdminStaffScreen() {
         </View>
       ) : null}
 
+      {managed ? (
+        <StaffManager
+          key={managed.id}
+          staff={managed}
+          units={units}
+          token={token}
+          onClose={() => setManaged(null)}
+          onSaved={load}
+        />
+      ) : null}
+
       <Panel>
         <Text variant="titleMedium">{t.createStaff}</Text>
         <TextField
@@ -121,7 +137,7 @@ export default function AdminStaffScreen() {
         <ChoiceChips
           value={role}
           onChange={setRole}
-          options={(['reviewer', 'officer', 'supervisor', 'administrator'] as const).map((value) => ({
+          options={STAFF_ROLES.map((value) => ({
             value,
             label: statusLabel(value, lang),
           }))}

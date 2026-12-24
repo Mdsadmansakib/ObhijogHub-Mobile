@@ -10,6 +10,7 @@ import { useCitizenAuth } from '@/context/CitizenAuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStartReport } from '@/hooks/useStartReport';
 import { homeText } from '@/i18n/home.locale';
+import { colors } from '@/theme/colors';
 
 /**
  * Landing page for the "Report" tab. It must not redirect on focus: pressing back from the pushed
@@ -31,8 +32,9 @@ export default function ReportScreen() {
         <Steps items={t.howSteps} />
         <View style={styles.action}>
           <Button mode="contained" onPress={startReport}>
-            {!session ? t.signInFirst : session.onboarding_required ? t.verifyFirst : t.reportCta}
+            {session?.onboarding_required ? t.verifyFirst : t.reportCta}
           </Button>
+          <Text style={styles.note}>{session ? t.linkedNote : t.noAccountNote}</Text>
         </View>
       </Panel>
       <EmergencyBanner />
@@ -41,5 +43,6 @@ export default function ReportScreen() {
 }
 
 const styles = StyleSheet.create({
-  action: { marginTop: 6 },
+  action: { marginTop: 6, gap: 8 },
+  note: { color: colors.textMuted, fontSize: 13 },
 });

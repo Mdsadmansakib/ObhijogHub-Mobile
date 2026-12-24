@@ -1,8 +1,26 @@
 import { get, post } from './client';
 import { downloadToCache } from './download';
-import type { ForensicReport, Items, StaffEvidenceItem, WitnessStatementView } from './types';
+import type {
+  ClosureReason,
+  ForensicReport,
+  Items,
+  Message,
+  PoliceCaseDetail,
+  StaffEvidenceItem,
+  StaffRole,
+  WitnessStatementView,
+} from './types';
 
-export type PoliceQueueItem = { id: string; complaint_id: string; severity: string; status: string };
+export type PoliceQueueItem = {
+  id: string;
+  complaint_id: string;
+  severity: string;
+  status: string;
+  assigned_to_you: boolean;
+  claim_due_at: string | null;
+  claim_overdue: boolean;
+  escalation_level: 0 | 1 | 2;
+};
 
 export const policeApi = {
   status: (token: string) =>
@@ -10,12 +28,30 @@ export const policeApi = {
       '/police/status',
       token,
     ),
-  queue: (token: string, limit = 20, offset = 0) =>
+  queue: (token: string, limit = 50, offset = 0) =>
     get<Items<PoliceQueueItem>>(`/police/queue?limit=${limit}&offset=${offset}`, token),
   claim: (caseId: string, token: string) =>
     post<{ status: string }>(`/police/cases/${encodeURIComponent(caseId)}/claim`, {}, token),
-  action: (caseId: string, status: string, reason: string, token: string) =>
-    post<{ status: string }>(`/police/cases/${encodeURIComponent(caseId)}/action`, { status, reason }, token),
+  action: (
+    caseId: string,
+    body: { status: string; reason: string; external_reference?: string; reason_code?: string },
+    token: string,
+  ) => post<{ status: string }>(`/police/cases/${encodeURIComponent(caseId)}/action`, body, token),
+  detail: (caseId: string, token: string) =>
+    get<PoliceCaseDetail>(`/police/cases/${encodeURIComponent(caseId)}`, token),
+  closureReasons: (token: string) => get<Items<ClosureReason>>('/police/closure-reasons', token),
+  messages: (caseId: string, token: string) =>
+    get<Items<Message>>(`/police/cases/${encodeURIComponent(caseId)}/messages`, token),
+  sendMessage: (caseId: string, body: string, token: string) =>
+    post<{ id: string; at: string }>(`/police/cases/${encodeURIComponent(caseId)}/messages`, { body }, token),
+  officers: (token: string) =>
+    get<Items<{ id: string; email: string; role: StaffRole }>>('/police/officers', token),
+  reassign: (caseId: string, staffId: string, reason: string, token: string) =>
+    post<{ assigned_staff_id: string }>(
+      `/police/cases/${encodeURIComponent(caseId)}/reassign`,
+      { staff_id: staffId, reason },
+      token,
+    ),
   identity: (caseId: string, token: string) =>
     post<Record<string, unknown>>(`/police/cases/${encodeURIComponent(caseId)}/identity`, {}, token),
   evidence: (caseId: string, token: string) =>

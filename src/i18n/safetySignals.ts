@@ -13,8 +13,17 @@ export const safetySignals: [SafetySignal, string, string][] = [
   ['account_hacking', 'অ্যাকাউন্ট হ্যাকিং', 'Account hacking'],
 ];
 
+/** Found by the automatic check only, so the report form does not offer it. */
+const THREATENING: [string, string] = ['হুমকিমূলক বার্তা', 'Threatening message'];
+
 export function safetySignalLabel(signal: string, lang: Lang): string {
+  if (signal === 'threatening_message') return THREATENING[lang === 'bn' ? 0 : 1];
   const entry = safetySignals.find(([value]) => value === signal);
   if (!entry) return signal;
   return lang === 'bn' ? entry[1] : entry[2];
+}
+
+/** The server sends these lists as JSON text. Returns their labels, or an empty string. */
+export function signalList(json: string, lang: Lang): string {
+  return (JSON.parse(json || '[]') as string[]).map((signal) => safetySignalLabel(signal, lang)).join(', ');
 }

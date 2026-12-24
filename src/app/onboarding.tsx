@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
+import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { Button, Checkbox, Text } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import ScreenContainer from '@/components/ScreenContainer';
+import DistrictField from '@/components/DistrictField';
 import TextField from '@/components/TextField';
 import ErrorBanner from '@/components/ErrorBanner';
 import { useLanguage } from '@/context/LanguageContext';
@@ -61,11 +63,9 @@ export default function OnboardingScreen() {
     setError('');
     try {
       const form = new FormData();
-      form.append('file', {
-        uri: image.uri,
-        name: image.fileName || 'nid-document.jpg',
-        type: image.mimeType || 'image/jpeg',
-      } as unknown as Blob);
+      // Expo's fetch needs a real file object; the older { uri, name, type } form is refused.
+      const file = Platform.OS === 'web' ? await (await fetch(image.uri)).blob() : new File(image.uri);
+      form.append('file', file as Blob, image.fileName || 'nid-document.jpg');
       const data = await citizenApi.extract(form, session.token);
       setExtraction(data);
       setNid(data.extracted_nid || '');
@@ -95,7 +95,7 @@ export default function OnboardingScreen() {
         session.token,
       );
       completeOnboarding();
-      router.replace('/create-report');
+      router.replace('/account');
     } catch (cause) {
       setError(errorMessage(cause, lang));
     } finally {
@@ -114,7 +114,7 @@ export default function OnboardingScreen() {
             <Text style={styles.calloutBody}>{t.warning}</Text>
           </View>
           <Text style={styles.hint}>{t.uploadHint}</Text>
-          {image ? <Image source={{ uri: image.uri }} style={styles.preview} resizeMode="contain" /> : null}
+          {image ? <Image source={{ uri: image.uri }} style={styles.preview} resizeMode="contain" accessibilityLabel={t.pickImage} /> : null}
           <View style={styles.row}>
             <Button mode="outlined" onPress={() => pick(false)}>
               {t.pickImage}
@@ -168,7 +168,7 @@ export default function OnboardingScreen() {
             keyboardType="phone-pad"
             style={styles.input}
           />
-          <TextField label={t.district} value={district} onChangeText={setDistrict} style={styles.input} />
+          <DistrictField value={district} onChange={setDistrict} />
 
           <Checkbox.Item
             label={t.confirmIdentity}

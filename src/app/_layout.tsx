@@ -5,14 +5,25 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PaperProvider } from 'react-native-paper';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { CitizenAuthProvider } from '@/context/CitizenAuthContext';
+import { SafetyProvider } from '@/context/SafetyContext';
 import { StaffAuthProvider } from '@/context/StaffAuthContext';
+import { captureText } from '@/i18n/capture.locale';
+import { common } from '@/i18n/common';
+import { featureText } from '@/i18n/features.locale';
+import { modulesText, pagesText } from '@/i18n/modules.locale';
+import { safetyText } from '@/i18n/safety.locale';
 import { staffText } from '@/i18n/staff.locale';
+import { vaultText } from '@/i18n/vault.locale';
 import { paperTheme } from '@/theme/paperTheme';
 import { colors } from '@/theme/colors';
+
+/** Gives a screen opened from outside, such as a shared picture, the tabs to go back to. */
+export const unstable_settings = { anchor: '(tabs)' };
 
 function Navigator() {
   const { lang } = useLanguage();
   const staff = staffText[lang];
+  const features = featureText[lang];
   return (
     <Stack
       screenOptions={{
@@ -24,7 +35,7 @@ function Navigator() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false, title: common[lang].appName }} />
       <Stack.Screen name="citizen-auth" options={{ title: lang === 'bn' ? 'সাইন ইন' : 'Sign in' }} />
       <Stack.Screen
         name="onboarding"
@@ -48,6 +59,13 @@ function Navigator() {
         name="support-directory"
         options={{ title: lang === 'bn' ? 'সহায়তা নির্দেশিকা' : 'Support directory' }}
       />
+      <Stack.Screen name="help-guides" options={{ title: features.helpGuides }} />
+      <Stack.Screen name="capture" options={{ title: captureText[lang].title }} />
+      <Stack.Screen name="text-check" options={{ title: features.textCheck }} />
+      <Stack.Screen name="vault" options={{ title: vaultText[lang].title }} />
+      <Stack.Screen name="safety" options={{ title: safetyText[lang].title }} />
+      <Stack.Screen name="connect-page" options={{ title: pagesText[lang].title }} />
+      <Stack.Screen name="statistics" options={{ title: features.statistics }} />
       <Stack.Screen name="staff/login" options={{ title: lang === 'bn' ? 'স্টাফ সাইন ইন' : 'Staff sign-in' }} />
       <Stack.Screen
         name="staff/home"
@@ -65,6 +83,10 @@ function Navigator() {
         name="staff/appeal/[appealId]"
         options={{ title: lang === 'bn' ? 'আপিল' : 'Appeal' }}
       />
+      <Stack.Screen name="staff/password" options={{ title: features.changePassword }} />
+      <Stack.Screen name="staff/admin/rules" options={{ title: features.rules }} />
+      <Stack.Screen name="staff/admin/modules" options={{ title: modulesText[lang].title }} />
+      <Stack.Screen name="staff/admin/automation" options={{ title: features.automation }} />
       <Stack.Screen name="staff/admin/units" options={{ title: staff.units }} />
       <Stack.Screen name="staff/admin/audit" options={{ title: staff.audit }} />
       <Stack.Screen name="staff/admin/analytics" options={{ title: staff.analytics }} />
@@ -83,7 +105,9 @@ export default function RootLayout() {
           <LanguageProvider>
             <CitizenAuthProvider>
               <StaffAuthProvider>
-                <Navigator />
+                <SafetyProvider>
+                  <Navigator />
+                </SafetyProvider>
               </StaffAuthProvider>
             </CitizenAuthProvider>
           </LanguageProvider>

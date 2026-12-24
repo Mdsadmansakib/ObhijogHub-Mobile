@@ -3,16 +3,23 @@ import { Image, StyleSheet, View } from 'react-native';
 import { Button, Chip, Text } from 'react-native-paper';
 import { useLocalSearchParams } from 'expo-router';
 import ScreenContainer from '@/components/ScreenContainer';
+import CaseFacts from '@/components/CaseFacts';
+import ChoiceChips from '@/components/ChoiceChips';
+import LoadingView from '@/components/LoadingView';
+import PoliceTools from '@/screens/staff/PoliceTools';
+import { featureText } from '@/i18n/features.locale';
 import TextField from '@/components/TextField';
 import Section from '@/components/Section';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import Panel from '@/components/Panel';
-import { StatusPill } from '@/components/StatusChip';
+import { SeverityChip, StatusPill } from '@/components/StatusChip';
 import ErrorBanner from '@/components/ErrorBanner';
+import EvidenceFacts from '@/components/EvidenceFacts';
+import { evidenceText } from '@/i18n/evidence.locale';
 import ForensicsPanel from '@/components/ForensicsPanel';
 import { policeApi } from '@/api';
 import { ApiError } from '@/api/client';
-import type { StaffEvidenceItem, WitnessStatementView } from '@/api/types';
+import type { ClosureReason, PoliceCaseDetail, StaffEvidenceItem, WitnessStatementView } from '@/api/types';
 import { useEvidenceReveal } from '@/hooks/useEvidenceReveal';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
@@ -29,11 +36,7 @@ const NEXT_STATUS: Record<string, string> = {
 };
 
 export default function PoliceCaseDetailScreen() {
-  const { caseId, complaintId, caseStatus } = useLocalSearchParams<{
-    caseId: string;
-    complaintId?: string;
-    caseStatus?: string;
-  }>();
+  const { caseId } = useLocalSearchParams<{ caseId: string }>();
   const { lang } = useLanguage();
   const t = staffText[lang];
   const { session } = useStaffAuth();
@@ -44,7 +47,11 @@ export default function PoliceCaseDetailScreen() {
   const { revealed, reveal, hide } = useEvidenceReveal();
   const [contacts, setContacts] = useState<Record<string, string>>({});
   const [identity, setIdentity] = useState<Record<string, string> | null>(null);
-  const [status, setStatus] = useState<string | null>(caseStatus ?? null);
+  const [detail, setDetail] = useState<PoliceCaseDetail | null>(null);
+  const [closureReasons, setClosureReasons] = useState<ClosureReason[]>([]);
+  const [reasonCode, setReasonCode] = useState('');
+  const [reference, setReference] = useState('');
+  const f = featureText[lang];
   const [reason, setReason] = useState('');
   const [contactFor, setContactFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,10 +60,19 @@ export default function PoliceCaseDetailScreen() {
   const load = useCallback(async () => {
     if (!token) return;
     try {
-      const [evidenceData, witnessData] = await Promise.all([
+      const next = await policeApi.detail(caseId, token);
+      setDetail(next);
+      if (!next.assigned_to_you) {
+        setEvidence([]);
+        setWitnesses([]);
+        return;
+      }
+      const [evidenceData, witnessData, reasonData] = await Promise.all([
         policeApi.evidence(caseId, token),
         policeApi.witnesses(caseId, token),
+        policeApi.closureReasons(token),
       ]);
+      setClosureReasons(reasonData.items);
       setEvidence(evidenceData.items);
       setWitnesses(witnessData.items);
     } catch (cause) {
@@ -69,12 +85,15 @@ export default function PoliceCaseDetailScreen() {
     load();
   }, [load]);
 
+  const nextStatus = detail?.assigned_to_you ? NEXT_STATUS[detail.status] : undefined;
+  const canAdvance = reason.trim().length >= 5 && (nextStatus !== 'Closed' || !!reasonCode);
+
   async function claim() {
     setBusy(true);
     setError('');
     try {
-      const result = await policeApi.claim(caseId, token);
-      setStatus(result.status);
+      await policeApi.claim(caseId, token);
+      await load();
     } catch (cause) {
       setError(errorMessage(cause, lang));
     } finally {
@@ -83,14 +102,22 @@ export default function PoliceCaseDetailScreen() {
   }
 
   async function advance() {
-    const next = status ? NEXT_STATUS[status] : NEXT_STATUS.Claimed;
-    if (!next || reason.trim().length < 5) return;
+    if (!nextStatus || !canAdvance) return;
     setBusy(true);
     setError('');
     try {
-      const result = await policeApi.action(caseId, next, reason.trim(), token);
-      setStatus(result.status);
+      await policeApi.action(
+        caseId,
+        {
+          status: nextStatus,
+          reason: reason.trim(),
+          external_reference: nextStatus === 'Action taken' && reference.trim() ? reference.trim() : undefined,
+          reason_code: nextStatus === 'Closed' ? reasonCode : undefined,
+        },
+        token,
+      );
       setReason('');
+      await load();
     } catch (cause) {
       setError(errorMessage(cause, lang));
     } finally {
@@ -135,33 +162,78 @@ export default function PoliceCaseDetailScreen() {
     }
   }
 
-  // Without a known status (opened from a bare link) offer both steps and let the server decide.
-  const canClaim = !status || status === 'Sent to unit';
-  const nextStatus = status ? NEXT_STATUS[status] : NEXT_STATUS.Claimed;
+  if (!detail) {
+    if (!error) return <LoadingView />;
+    return (
+      <ScreenContainer>
+        <ErrorBanner message={error} />
+        <Button mode="outlined" onPress={load}>
+          {t.retry}
+        </Button>
+      </ScreenContainer>
+    );
+  }
 
   return (
     <ScreenContainer>
-      <Text variant="headlineSmall">{complaintId ?? caseId}</Text>
-      {status ? <StatusPill status={status} /> : null}
+      <Text variant="headlineSmall">{detail.complaint_id}</Text>
+      <View style={styles.chips}>
+        <SeverityChip severity={detail.severity} />
+        <StatusPill status={detail.status} />
+      </View>
       <Text style={styles.muted}>{t.pilotNotice}</Text>
       <ErrorBanner message={error} />
 
-      {canClaim ? (
+      {detail.case ? null : (
+        <Text>{detail.status === 'Sent to unit' ? f.claimFirst : f.otherOfficer}</Text>
+      )}
+      {detail.status === 'Sent to unit' ? (
         <Button mode="contained" onPress={claim} loading={busy} disabled={busy}>
           {t.claim}
         </Button>
       ) : null}
 
-      {nextStatus && status !== 'Sent to unit' ? (
+      {detail.case ? (
+        <Panel>
+          <Text variant="titleMedium">{f.caseAccount}</Text>
+          <Text variant="titleSmall">{detail.case.title}</Text>
+          <Text>{detail.case.description}</Text>
+          <CaseFacts data={detail.case} plainLinks />
+          {detail.external_reference ? (
+            <Text style={styles.muted}>{`${f.reference}: ${detail.external_reference}`}</Text>
+          ) : null}
+        </Panel>
+      ) : null}
+
+      {nextStatus ? (
         <Panel>
           <Text variant="titleMedium">{`${t.nextStep}: ${statusLabel(nextStatus, lang)}`}</Text>
           <TextField label={t.reason} value={reason} onChangeText={setReason} />
-          <Button mode="contained" onPress={advance} loading={busy} disabled={busy || reason.trim().length < 5}>
+          {nextStatus === 'Action taken' ? (
+            <TextField label={f.reference} value={reference} onChangeText={setReference} maxLength={100} />
+          ) : null}
+          {nextStatus === 'Closed' ? (
+            <>
+              <Text variant="titleSmall">{f.closureReason}</Text>
+              <ChoiceChips
+                value={reasonCode}
+                onChange={setReasonCode}
+                options={closureReasons.map((item) => ({ value: item.code, label: item.name[lang] }))}
+              />
+            </>
+          ) : null}
+          <Button mode="contained" onPress={advance} loading={busy} disabled={busy || !canAdvance}>
             {t.action}
           </Button>
         </Panel>
       ) : null}
 
+      {detail.can_reassign || detail.case ? (
+        <PoliceTools detail={detail} token={token} onChanged={load} />
+      ) : null}
+
+      {detail.case ? (
+        <>
       <Section title={t.identity} icon="shield-account-outline">
         <View style={styles.sectionBody}>
           <Text style={styles.muted}>{t.identityNote}</Text>
@@ -191,10 +263,12 @@ export default function PoliceCaseDetailScreen() {
               <Text style={styles.evidenceName}>{item.filename}</Text>
               {item.uploader_role ? <Chip compact style={styles.chip}>{statusLabel(item.uploader_role, lang)}</Chip> : null}
               <Text style={styles.muted}>SHA-256 {item.sha256}</Text>
+              <EvidenceFacts item={item} />
+              {item.possibly_explicit ? <Text style={styles.muted}>{evidenceText[lang].sensitive}</Text> : null}
               {item.derivative_available ? (
                 revealed[item.id] ? (
                   <>
-                    <Image source={{ uri: revealed[item.id] }} style={styles.evidenceImage} resizeMode="contain" />
+                    <Image source={{ uri: revealed[item.id] }} style={styles.evidenceImage} resizeMode="contain" accessibilityLabel={evidenceText[lang].picture} />
                     <Button mode="text" compact onPress={() => hide(item.id)}>
                       {t.hideEvidence}
                     </Button>
@@ -239,6 +313,9 @@ export default function PoliceCaseDetailScreen() {
         </View>
       </Section>
 
+        </>
+      ) : null}
+
       <ConfirmDialog
         visible={contactFor !== null}
         title={t.contact}
@@ -254,6 +331,7 @@ export default function PoliceCaseDetailScreen() {
 const styles = StyleSheet.create({
   sectionBody: { gap: 10 },
   muted: { fontSize: 12, color: colors.textMuted, marginVertical: 4 },
+  chips: { flexDirection: 'row', gap: 8 },
   chip: { alignSelf: 'flex-start' },
   note: { fontSize: 13, color: colors.text },
   credential: { fontSize: 13, color: colors.text, backgroundColor: colors.primaryLight, padding: 6, borderRadius: 6 },

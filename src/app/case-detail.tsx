@@ -1,19 +1,19 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, List, Text } from 'react-native-paper';
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect } from 'expo-router';
 import ScreenContainer from '@/components/ScreenContainer';
 import LoadingView from '@/components/LoadingView';
 import Section from '@/components/Section';
 import ErrorBanner from '@/components/ErrorBanner';
 import { SeverityChip, StatusPill } from '@/components/StatusChip';
 import { caseActions } from '@/api';
-import type { CaseOut } from '@/api/types';
+import type { CaseOut, Credentials } from '@/api/types';
 import { useLanguage } from '@/context/LanguageContext';
-import { useCitizenAuth } from '@/context/CitizenAuthContext';
 import { common } from '@/i18n/common';
 import { caseText } from '@/i18n/caseWorkspace.locale';
 import { trackText } from '@/i18n/track.locale';
+import { serverText } from '@/i18n/serverText';
 import { dateTime, statusLabel } from '@/i18n/statusLabels';
 import { errorMessage } from '@/utils/errorMessage';
 import { colors } from '@/theme/colors';
@@ -21,22 +21,28 @@ import MessagesSection from '@/screens/track/sections/MessagesSection';
 import EvidenceSection from '@/screens/track/sections/EvidenceSection';
 import DraftSection from '@/screens/track/sections/DraftSection';
 import ConsentSection from '@/screens/track/sections/ConsentSection';
+import NextStepsSection from '@/screens/track/sections/NextStepsSection';
+import CaseFacts from '@/components/CaseFacts';
+import { getOpenCase } from '@/storage/openCase';
+import { featureText } from '@/i18n/features.locale';
 import WitnessesSection from '@/screens/track/sections/WitnessesSection';
 import IdentitySection from '@/screens/track/sections/IdentitySection';
 import ActionsSection from '@/screens/track/sections/ActionsSection';
 import NotificationsSection from '@/screens/track/sections/NotificationsSection';
 
 export default function CaseDetailScreen() {
-  const { complaint_id, passphrase } = useLocalSearchParams<{ complaint_id: string; passphrase: string }>();
   // Stable identity: the sections refetch (and drop unsaved edits) whenever this object changes.
-  const credentials = useMemo(() => ({ complaint_id, passphrase }), [complaint_id, passphrase]);
+  const [credentials] = useState(getOpenCase);
+  return credentials ? <CaseDetail credentials={credentials} /> : <Redirect href="/track" />;
+}
+
+function CaseDetail({ credentials }: { credentials: Credentials }) {
   const { lang } = useLanguage();
   const t = caseText[lang];
   const tt = trackText[lang];
-  const { session } = useCitizenAuth();
   const [data, setData] = useState<CaseOut | null>(null);
   const [error, setError] = useState('');
-  const [expanded, setExpanded] = useState<string | null>('timeline');
+  const [expanded, setExpanded] = useState<string | null>('next');
 
   const load = useCallback(async () => {
     try {
@@ -64,7 +70,7 @@ export default function CaseDetailScreen() {
     );
   }
 
-  const sectionProps = { credentials, citizenToken: session?.token ?? null, onCaseChanged: load };
+  const sectionProps = { credentials, caseData: data, onCaseChanged: load };
 
   return (
     <ScreenContainer>
@@ -78,7 +84,17 @@ export default function CaseDetailScreen() {
       <Text variant="bodyMedium" style={styles.description}>
         {data.description}
       </Text>
+      <CaseFacts data={data} />
       <ErrorBanner message={error} />
+
+      <Section
+        title={featureText[lang].nextSteps}
+        icon="compass-outline"
+        expanded={expanded === 'next'}
+        onPress={() => setExpanded(expanded === 'next' ? null : 'next')}
+      >
+        <NextStepsSection {...sectionProps} onReply={() => setExpanded('messages')} />
+      </Section>
 
       <Section
         title={tt.timeline}
@@ -90,7 +106,7 @@ export default function CaseDetailScreen() {
           <List.Item
             key={`${event.at}-${index}`}
             title={statusLabel(event.status, lang)}
-            description={`${dateTime(event.at, lang)}${event.reason ? ` \u2014 ${event.reason}` : ''}`}
+            description={`${dateTime(event.at, lang)}${event.reason ? ` \u2014 ${serverText(event.reason, lang)}` : ''}`}
             titleNumberOfLines={2}
             descriptionNumberOfLines={6}
             style={styles.event}

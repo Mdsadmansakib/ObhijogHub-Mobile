@@ -10,6 +10,8 @@ export default function TextField({ outlineStyle, contentStyle, style, ...props 
   return (
     <TextInput
       mode="outlined"
+      // Paper draws the label but does not tell screen readers about it.
+      accessibilityLabel={typeof props.label === 'string' ? props.label : props.placeholder}
       {...props}
       style={[styles.input, style]}
       outlineStyle={[styles.outline, outlineStyle]}
