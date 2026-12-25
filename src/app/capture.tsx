@@ -104,10 +104,11 @@ export default function CaptureScreen() {
 
   async function pick() {
     setError('');
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-    const asset = result.assets?.[0];
-    if (!asset) return;
     try {
+      // This fails when the gallery still lists a picture that has been deleted.
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      const asset = result.assets?.[0];
+      if (!asset) return;
       deliver({ type: 'load', image: await readAsDataUrl(asset.uri, asset.mimeType || 'image/jpeg') });
     } catch {
       setError(t.pictureError);
