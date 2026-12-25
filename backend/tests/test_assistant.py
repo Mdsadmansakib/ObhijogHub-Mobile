@@ -211,3 +211,10 @@ def test_only_providers_with_a_key_are_used_in_the_chosen_order(client, monkeypa
     assert [p.name for p in chatbot.configured_providers()] == ["gemini"]
     ask(client, "hello", lang="en")
     assert len(fake.calls) == 1 and fake.calls[0]["json"]["model"] == "gemini-custom"
+
+
+def test_markdown_marks_are_removed_before_numbers_are_checked():
+    reply = "### Steps\n1. **Save** the link.\n2. Call 017**12345678** now. #report stays."
+    cleaned = chatbot.guard_reply(chatbot.plain_text(reply), [])
+    assert cleaned.startswith("Steps\n1. Save the link.")
+    assert "*" not in cleaned and "12345678" not in cleaned and "#report stays" in cleaned

@@ -25,7 +25,7 @@ from app.core.config import settings
 from app.services.chatbot_knowledge import SYSTEM_PROMPT
 
 PROVIDERS = {
-    "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
 }
 TIMEOUT_SECONDS = 30.0
@@ -461,6 +461,11 @@ def offline_reply(text: str, topics: list[Topic], crisis: str | None, lang: str)
 
 
 # ---- layer 4: answer check --------------------------------------------------------------
+def plain_text(reply: str) -> str:
+    """The app shows replies as they are, so Markdown bold and heading marks are taken out."""
+    return re.sub(r"^#{1,6}[ \t]+", "", reply.replace("**", ""), flags=re.MULTILINE)
+
+
 def guard_reply(reply: str, directory: list[dict[str, str | None]]) -> str:
     allowed_numbers = {"999", "109"} | {
         re.sub(r"\D", "", str(entry.get("phone") or "")) for entry in directory
@@ -636,7 +641,7 @@ def answer(history: list[tuple[str, str]], lang: str, directory: list[dict[str, 
     if providers and limiter.take(config.chat_per_minute_limit, config.chat_daily_limit):
         for provider in providers:  # if Groq fails or is busy, Gemini answers instead
             try:
-                reply = guard_reply(call_provider(provider, messages), directory)[:MAX_REPLY_CHARS]
+                reply = guard_reply(plain_text(call_provider(provider, messages)), directory)[:MAX_REPLY_CHARS]
                 return ChatResult(reply, "ai", crisis, actions, removed, provider.name)
             except ProviderFailed:
                 continue
