@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#155FCC",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -69,7 +69,15 @@
           "enableRemoteNotifications": false
         }
       ],
-      "expo-background-task"
+      "expo-background-task",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#04181F",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 140
+        }
+      ]
     ],
     "extra": {
       "router": {

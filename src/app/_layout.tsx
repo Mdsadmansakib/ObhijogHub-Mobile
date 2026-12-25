@@ -1,11 +1,13 @@
 import React from 'react';
 import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PaperProvider } from 'react-native-paper';
 import NewsWatcher from '@/components/NewsWatcher';
+import SplashAnimation from '@/components/SplashAnimation';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { CitizenAuthProvider } from '@/context/CitizenAuthContext';
 import { SafetyProvider } from '@/context/SafetyContext';
@@ -22,6 +24,13 @@ import { colors } from '@/theme/colors';
 
 /** Gives a screen opened from outside, such as a shared picture, the tabs to go back to. */
 export const unstable_settings = { anchor: '(tabs)' };
+
+// The phone's opening picture stays until SplashAnimation has drawn the same one.
+// It must go at once: its usual slow fade would hide the start of the animation underneath.
+if (Platform.OS !== 'web') {
+  SplashScreen.setOptions({ duration: 30 });
+  void SplashScreen.preventAutoHideAsync();
+}
 
 function Navigator() {
   const { lang } = useLanguage();
@@ -117,6 +126,7 @@ export default function RootLayout() {
               </StaffAuthProvider>
             </CitizenAuthProvider>
           </LanguageProvider>
+          {Platform.OS === 'web' ? null : <SplashAnimation />}
         </PaperProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
