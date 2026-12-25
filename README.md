@@ -107,7 +107,7 @@ Remove-Item Env:DATABASE_URL, Env:BOOTSTRAP_ADMIN_PASSWORD
 4. When the service is live, open `https://YOUR-SERVICE.onrender.com/api/v1/health`.
 5. Put the `https://….onrender.com` address in `eas.json` as `EXPO_PUBLIC_API_URL`, then build the APK.
 
-The internet connection check may say "Unable to verify" there, because Render's proxy hides each person's address from the API.
+The internet connection check needs `CLIENT_IP_HEADER=CF-Connecting-IP` there (already in `render.yaml`), because Render's proxy otherwise hides each person's address from the API.
 
 ## Putting the API online
 

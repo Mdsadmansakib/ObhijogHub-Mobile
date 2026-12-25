@@ -585,6 +585,8 @@ export type VisitorCheck = {
   source: string;
   source_url: string;
   status: 'green' | 'yellow' | 'red' | 'grey';
+  /** False when the database has no record of the address; null when the check failed. */
+  listed?: boolean | null;
   checked_at: string;
   ports: number[];
   services: { port: number; name: string }[];

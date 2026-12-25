@@ -59,7 +59,7 @@ function Report({ result, showIp, onToggleIp }: { result: VisitorCheck; showIp: 
   const t = ipCheckText[lang];
   const { status, ip } = result;
   const message = {
-    green: t.greenMessage,
+    green: result.listed === false ? t.notListedMessage : t.greenMessage,
     yellow: t.yellowMessage(result.ports.length),
     red: t.redMessage(result.vulnerabilities.length),
     grey: ip ? t.greyMessage : t.noPublicIp,

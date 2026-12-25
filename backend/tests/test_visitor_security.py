@@ -96,12 +96,11 @@ def test_cve_matches_are_red_and_invalid_cve_references_are_ignored(http_client,
 @pytest.mark.parametrize(
     "response,expected_status",
     [
-        (FakeResponse(status_code=404), "grey"),
         (FakeResponse(status_code=503), "grey"),
         (FakeResponse(body={"ip": "8.8.8.8"}), "grey"),
     ],
 )
-def test_missing_unavailable_or_insufficient_records_are_grey(http_client, monkeypatch, response, expected_status):
+def test_unavailable_or_insufficient_records_are_grey(http_client, monkeypatch, response, expected_status):
     base_client, _ = http_client
     request_client = visitor_client(base_client)
     monkeypatch.setattr("app.services.visitor_security.httpx.get", lambda *args, **kwargs: response)
@@ -109,6 +108,18 @@ def test_missing_unavailable_or_insufficient_records_are_grey(http_client, monke
 
     assert result["status"] == expected_status
     assert result["ports"] == []
+
+
+def test_an_address_without_a_record_is_not_reported_as_a_failed_check(http_client, monkeypatch):
+    base_client, _ = http_client
+    monkeypatch.setattr(
+        "app.services.visitor_security.httpx.get", lambda *args, **kwargs: FakeResponse(status_code=404)
+    )
+    result = visitor_client(base_client).get("/api/v1/security/visitor-check").json()
+
+    assert (result["status"], result["listed"]) == ("green", False)
+    assert result["ip"] == "8.8.8.8"
+    assert result["ports"] == [] and result["vulnerabilities"] == []
 
 
 def test_timeout_is_grey_and_forwarded_headers_cannot_choose_another_ip(http_client, monkeypatch):

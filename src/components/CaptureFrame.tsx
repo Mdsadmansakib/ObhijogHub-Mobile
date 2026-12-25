@@ -2,6 +2,7 @@ import React, { forwardRef, useImperativeHandle, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { colors } from '@/theme/colors';
+import { isFromSite } from '@/utils/webOrigin';
 import type { CaptureFrameHandle, CaptureFrameProps } from './CaptureFrame.types';
 
 /** The screenshot page inside the app. `CaptureFrame.web.tsx` is the browser version. */
@@ -32,7 +33,7 @@ const CaptureFrame = forwardRef<CaptureFrameHandle, CaptureFrameProps>(function 
       geolocationEnabled={false}
       textZoom={100}
       onMessage={(event) => {
-        if (event.nativeEvent.url.split('?')[0] === page) onMessage(JSON.parse(event.nativeEvent.data));
+        if (isFromSite(event.nativeEvent.url, page)) onMessage(JSON.parse(event.nativeEvent.data));
       }}
       onError={onError}
       onHttpError={(event) => {

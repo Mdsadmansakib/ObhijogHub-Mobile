@@ -43,6 +43,7 @@ def _timestamp() -> str:
 def unavailable_result() -> dict[str, Any]:
     return {
         "status": "grey",
+        "listed": None,
         "checked_at": _timestamp(),
         "ports": [],
         "services": [],
@@ -51,6 +52,12 @@ def unavailable_result() -> dict[str, Any]:
         "hostnames": [],
         "vulnerabilities": [],
     }
+
+
+def not_listed_result() -> dict[str, Any]:
+    """The database answered that it has no record of this address, so nothing is exposed in it.
+    This is the usual answer for home and mobile connections."""
+    return {**unavailable_result(), "status": "green", "listed": False}
 
 
 def public_client_ip(host: str | None) -> str | None:
@@ -109,6 +116,7 @@ def _parse_response(ip: str, body: Any) -> dict[str, Any]:
     status: Status = "red" if vulnerabilities else "yellow" if has_exposure_metadata else "green"
     return {
         "status": status,
+        "listed": True,
         "checked_at": _timestamp(),
         "ports": ports,
         "services": [],
@@ -134,7 +142,7 @@ def _provider_result(ip: str) -> tuple[dict[str, Any], int]:
         return unavailable_result(), FAILURE_TTL_SECONDS
 
     if response.status_code == 404:
-        return unavailable_result(), NOT_FOUND_TTL_SECONDS
+        return not_listed_result(), NOT_FOUND_TTL_SECONDS
     if response.status_code != 200:
         return unavailable_result(), FAILURE_TTL_SECONDS
     try:
