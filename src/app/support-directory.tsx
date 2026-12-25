@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, StyleSheet } from 'react-native';
 import { Button, Text } from 'react-native-paper';
+import CopyText from '@/components/CopyText';
 import Panel from '@/components/Panel';
 import ScreenContainer from '@/components/ScreenContainer';
 import LoadingView from '@/components/LoadingView';
@@ -80,6 +81,7 @@ export default function SupportDirectoryScreen() {
                 {item.phone}
               </Button>
             ) : null}
+            {item.phone ? <CopyText value={item.phone} label={lang === 'bn' ? item.name_bn : item.name_en} /> : null}
             {item.url ? <LinkText url={item.url} /> : null}
         </Panel>
       ))}

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as Sharing from 'expo-sharing';
-import { privateFile } from '../storage/privateFiles';
+import SaveFile from '../../modules/save-file';
+import { deleteCachedFile, privateFile } from '../storage/privateFiles';
 import { postBinary } from './client';
 
 function webDownload(data: ArrayBuffer, contentType: string, filename: string) {
@@ -14,28 +15,34 @@ function webDownload(data: ArrayBuffer, contentType: string, filename: string) {
 }
 
 /**
- * POSTs for a binary response (PDF/PNG/octet-stream) and lets the user save or view it:
- * the native share/"open with" sheet off web, a browser download on web (expo-file-system
- * and expo-sharing are both unimplemented there).
+ * POSTs for a binary response (PDF/PNG/octet-stream) and lets the person save it: a browser download
+ * on web, the "Save to" screen on Android, and the share sheet, which has "Save to Files", on an iPhone.
+ * Resolves to true when the file was certainly saved.
  */
 export async function downloadBinary(
   path: string,
   body: unknown,
   suggestedFilename: string,
   token?: string,
-): Promise<string> {
+): Promise<boolean> {
   const result = await postBinary(path, body, token);
   const filename = result.filename || suggestedFilename;
+  const contentType = result.contentType.split(';')[0].trim() || 'application/octet-stream';
   if (Platform.OS === 'web') {
-    webDownload(result.data, result.contentType, filename);
-    return filename;
+    webDownload(result.data, contentType, filename);
+    return true;
   }
   const file = privateFile(filename);
-  file.write(new Uint8Array(result.data));
-  if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(file.uri, { mimeType: result.contentType, dialogTitle: filename });
+  await file.write(new Uint8Array(result.data));
+  if (SaveFile) {
+    try {
+      return await SaveFile.save(file.uri, filename, contentType);
+    } finally {
+      deleteCachedFile(file.uri);
+    }
   }
-  return file.uri;
+  await Sharing.shareAsync(file.uri, { mimeType: contentType, dialogTitle: filename });
+  return false;
 }
 
 /**
@@ -50,6 +57,6 @@ export async function downloadToCache(path: string, body: unknown, filename: str
     return URL.createObjectURL(new Blob([result.data], { type: result.contentType }));
   }
   const file = privateFile(filename);
-  file.write(new Uint8Array(result.data));
+  await file.write(new Uint8Array(result.data));
   return file.uri;
 }

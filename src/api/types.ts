@@ -248,6 +248,26 @@ export type Evidence = EvidenceFacts & {
   duplicate?: boolean;
 };
 
+/** What a case waits for: the reporter's approval, a verified phone, or an administrator. */
+export type DraftState = 'waiting' | 'needs_phone' | 'ready';
+
+export type DraftInProgress = {
+  id: string;
+  complaint_id: string;
+  title: string;
+  severity: string;
+  state: DraftState;
+  approved_at: string | null;
+};
+
+export type StaffDraft = {
+  version: number;
+  text_bn: string;
+  text_en: string;
+  approved_at: string | null;
+  state: DraftState;
+};
+
 export type Draft = {
   version: number;
   text_bn: string;

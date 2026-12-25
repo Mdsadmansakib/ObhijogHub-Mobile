@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
+import CopyText from '@/components/CopyText';
 import LinkText from '@/components/LinkText';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCategories } from '@/hooks/useCategories';
@@ -47,7 +48,7 @@ export default function CaseFacts({ data, plainLinks }: Props) {
       {links.map(([name, url]) => (
         <View key={name}>
           <Text style={styles.muted}>{name}</Text>
-          {plainLinks ? <Text selectable>{url}</Text> : <LinkText url={url} />}
+          {plainLinks ? <CopyText value={url} label={name} /> : <LinkText url={url} />}
         </View>
       ))}
     </View>

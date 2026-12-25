@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
+import CopyText from '@/components/CopyText';
+import { common } from '@/i18n/common';
 import { adminApi } from '@/api';
 import ErrorBanner from '@/components/ErrorBanner';
 import Panel from '@/components/Panel';
@@ -86,7 +88,9 @@ export default function AdminAutomationScreen() {
         {escalations.map((item) => (
           <View key={item.id} style={styles.item}>
             <View style={styles.row}>
-              <Text style={styles.flex}>{item.complaint_id}</Text>
+              <View style={styles.flex}>
+                <CopyText value={item.complaint_id} label={common[lang].caseId} />
+              </View>
               <SeverityChip severity={item.severity} />
             </View>
             <Text style={styles.alert}>{item.level === 2 ? t.escalatedDistrict : t.escalatedSupervisor}</Text>

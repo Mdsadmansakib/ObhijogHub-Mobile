@@ -70,6 +70,7 @@ def queue(
     user: Officer,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
+    closed: bool = False,
 ):
     unit = pilot_unit(user, db)
     severity_rank = sql_case(
@@ -80,8 +81,11 @@ def queue(
     )
     rows = db.scalars(
         select(Case)
-        .where(Case.routed_unit_id == unit.id, Case.status != "Closed")
-        .order_by(severity_rank, Case.created_at)
+        .where(
+            Case.routed_unit_id == unit.id,
+            Case.status == "Closed" if closed else Case.status != "Closed",
+        )
+        .order_by(*((Case.closed_at.desc(),) if closed else (severity_rank, Case.created_at)))
         .limit(limit)
         .offset(offset)
     ).all()
@@ -153,10 +157,12 @@ def action(case_id: str, payload: ActionIn, db: DB, user: Officer):
         "Platform request sent": "Action taken",
         "Action taken": "Closed",
     }
-    if allowed.get(row.status) != payload.status:
-        raise HTTPException(400, "Invalid status transition")
     closing = payload.status == "Closed"
     reason = next((item for item in CLOSURE_REASONS if item["code"] == payload.reason_code), None)
+    # A withdrawn or unprovable case can end at any step; the closure is flagged for a check.
+    ends_early = closing and row.status in allowed and reason is not None and reason["no_action"]
+    if allowed.get(row.status) != payload.status and not ends_early:
+        raise HTTPException(400, "Invalid status transition")
     if closing and reason is None:
         raise HTTPException(400, "Choose a reason code to close this case")
     if payload.external_reference:

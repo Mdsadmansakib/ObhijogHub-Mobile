@@ -1,20 +1,15 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { IconButton, Text } from 'react-native-paper';
-import * as Clipboard from 'expo-clipboard';
 import { useLanguage } from '@/context/LanguageContext';
+import { useCopy } from '@/hooks/useCopy';
 import { common } from '@/i18n/common';
 import { colors, radius } from '@/theme/colors';
 
 /** A one-time value the user must keep: selectable, with an explicit copy button and inline feedback. */
 export default function CopyField({ label, value }: { label: string; value: string }) {
   const { lang } = useLanguage();
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    await Clipboard.setStringAsync(value);
-    setCopied(true);
-  }
+  const { copied, copy } = useCopy(value);
 
   return (
     <View style={styles.box}>

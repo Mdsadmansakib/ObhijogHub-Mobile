@@ -1,5 +1,5 @@
 import { get, post } from './client';
-import { downloadToCache } from './download';
+import { downloadBinary, downloadToCache } from './download';
 import type {
   ClosureReason,
   ForensicReport,
@@ -28,8 +28,8 @@ export const policeApi = {
       '/police/status',
       token,
     ),
-  queue: (token: string, limit = 50, offset = 0) =>
-    get<Items<PoliceQueueItem>>(`/police/queue?limit=${limit}&offset=${offset}`, token),
+  queue: (token: string, closed = false) =>
+    get<Items<PoliceQueueItem>>(`/police/queue?limit=50&closed=${closed}`, token),
   claim: (caseId: string, token: string) =>
     post<{ status: string }>(`/police/cases/${encodeURIComponent(caseId)}/claim`, {}, token),
   action: (
@@ -39,6 +39,15 @@ export const policeApi = {
   ) => post<{ status: string }>(`/police/cases/${encodeURIComponent(caseId)}/action`, body, token),
   detail: (caseId: string, token: string) =>
     get<PoliceCaseDetail>(`/police/cases/${encodeURIComponent(caseId)}`, token),
+  progressPdf: (caseId: string, token: string) =>
+    downloadBinary(`/police/cases/${encodeURIComponent(caseId)}/progress-pdf`, {}, 'progress.pdf', token),
+  reportPack: (caseId: string, token: string) =>
+    downloadBinary(`/police/cases/${encodeURIComponent(caseId)}/report-pack`, {}, 'case.pdf', token),
+  gdApplication: (
+    caseId: string,
+    body: { thana: string; district: string; include_identity: boolean; gd_number?: string },
+    token: string,
+  ) => downloadBinary(`/police/cases/${encodeURIComponent(caseId)}/gd-application`, body, 'GD.pdf', token),
   closureReasons: (token: string) => get<Items<ClosureReason>>('/police/closure-reasons', token),
   messages: (caseId: string, token: string) =>
     get<Items<Message>>(`/police/cases/${encodeURIComponent(caseId)}/messages`, token),

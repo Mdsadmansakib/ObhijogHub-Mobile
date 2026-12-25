@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, List, Text } from 'react-native-paper';
 import { Redirect } from 'expo-router';
+import CopyText from '@/components/CopyText';
+import DownloadButton from '@/components/DownloadButton';
 import ScreenContainer from '@/components/ScreenContainer';
 import LoadingView from '@/components/LoadingView';
 import Section from '@/components/Section';
@@ -74,7 +76,7 @@ function CaseDetail({ credentials }: { credentials: Credentials }) {
 
   return (
     <ScreenContainer>
-      <Text style={styles.complaintId}>{data.complaint_id}</Text>
+      <CopyText value={data.complaint_id} label={common[lang].caseId} />
       <Text variant="headlineSmall">{data.title}</Text>
       <View style={styles.chipsRow}>
         <SeverityChip severity={data.severity} />
@@ -112,6 +114,7 @@ function CaseDetail({ credentials }: { credentials: Credentials }) {
             style={styles.event}
           />
         ))}
+        <DownloadButton label={common[lang].progressPdf} download={() => caseActions.progressPdf(credentials)} />
       </Section>
 
       <Section
@@ -192,7 +195,6 @@ function CaseDetail({ credentials }: { credentials: Credentials }) {
 }
 
 const styles = StyleSheet.create({
-  complaintId: { color: colors.textMuted, letterSpacing: 1, fontSize: 12 },
   chipsRow: { flexDirection: 'row', gap: 8, alignItems: 'center', marginVertical: 6, flexWrap: 'wrap' },
   event: { paddingVertical: 2, paddingRight: 0 },
   meta: { fontSize: 12, color: colors.textMuted },

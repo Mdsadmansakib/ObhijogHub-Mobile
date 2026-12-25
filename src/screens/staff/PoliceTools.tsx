@@ -3,6 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import { policeApi } from '@/api';
 import type { Message, PoliceCaseDetail } from '@/api/types';
+import CopyButton from '@/components/CopyButton';
+import CopyText from '@/components/CopyText';
+import { common } from '@/i18n/common';
 import ChoiceChips from '@/components/ChoiceChips';
 import ErrorBanner from '@/components/ErrorBanner';
 import Section from '@/components/Section';
@@ -80,6 +83,7 @@ export default function PoliceTools({ detail, token, onChanged }: Props) {
       {draft ? (
         <Section title={t.approvedDraft} icon="file-document-outline">
           <Text selectable>{draft}</Text>
+          <CopyButton value={draft} />
         </Section>
       ) : null}
 
@@ -87,7 +91,7 @@ export default function PoliceTools({ detail, token, onChanged }: Props) {
         <Section title={t.sameProfile} icon="account-alert-outline">
           {detail.case.same_profile_cases.map((item) => (
             <View key={item.complaint_id} style={styles.row}>
-              <Text>{item.complaint_id}</Text>
+              <CopyText value={item.complaint_id} label={common[lang].caseId} />
               <SeverityChip severity={item.severity} />
               <StatusPill status={item.status} />
             </View>

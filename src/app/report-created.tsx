@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import { Alert, BackHandler, StyleSheet } from 'react-native';
 import { Button, Checkbox, Text } from 'react-native-paper';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { caseActions } from '@/api';
 import CopyField from '@/components/CopyField';
+import DownloadButton from '@/components/DownloadButton';
 import ScreenContainer from '@/components/ScreenContainer';
 import { useLanguage } from '@/context/LanguageContext';
+import { common } from '@/i18n/common';
 import { reportText } from '@/i18n/report.locale';
 import { vaultText } from '@/i18n/vault.locale';
 import { getOpenCase } from '@/storage/openCase';
@@ -37,6 +40,9 @@ export default function ReportCreatedScreen() {
       <CopyField label={t.caseIdLabel} value={created.complaint_id} />
       <CopyField label={t.passphraseLabel} value={created.passphrase} />
 
+      <DownloadButton mode="contained" label={common[lang].accessPdf} download={() => caseActions.accessCard(created)} />
+      <Text style={styles.note}>{common[lang].accessPdfNote}</Text>
+
       <Text style={styles.warning}>{t.passWarning}</Text>
       {files === 'failed' ? <Text style={styles.warning}>{vaultText[lang].notMoved}</Text> : null}
 
@@ -50,6 +56,7 @@ export default function ReportCreatedScreen() {
 }
 
 const styles = StyleSheet.create({
+  note: { color: colors.textMuted, fontSize: 13 },
   warning: { color: colors.warning, backgroundColor: colors.warningLight, padding: 10, borderRadius: 12 },
   submit: { marginTop: 8 },
 });

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import CopyText from '@/components/CopyText';
+import { common } from '@/i18n/common';
 import ScreenContainer from '@/components/ScreenContainer';
 import LoadingView from '@/components/LoadingView';
 import ChoiceChips from '@/components/ChoiceChips';
@@ -75,7 +77,7 @@ export default function AppealDetailScreen() {
 
   return (
     <ScreenContainer>
-      <Text style={styles.complaintId}>{appeal.complaint_id}</Text>
+      {appeal.complaint_id ? <CopyText value={appeal.complaint_id} label={common[lang].caseId} /> : null}
       <Text variant="headlineSmall">{t.appeal}</Text>
       <Text style={styles.muted}>{dateTime(appeal.submitted_at, lang)}</Text>
 
@@ -130,7 +132,6 @@ export default function AppealDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  complaintId: { color: colors.textMuted, letterSpacing: 1, fontSize: 12 },
   muted: { color: colors.textMuted, fontSize: 12, marginBottom: 8 },
   heading: { fontWeight: '700', marginTop: 10 },
   body: { fontSize: 14, color: colors.text, marginTop: 2 },

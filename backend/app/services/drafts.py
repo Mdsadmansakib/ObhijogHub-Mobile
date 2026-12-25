@@ -1,11 +1,20 @@
 import json
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from app.core.security import utcnow
-from app.models import Case, ComplaintDraft, Identity, LegalRule, ReviewDecision, StaffUser
+from app.models import (
+    Case,
+    ComplaintDraft,
+    Identity,
+    LegalRule,
+    Notification,
+    ReviewDecision,
+    StaffUser,
+)
 from app.services.audit import append_audit
+from app.services.delivery import notify_victim
 from app.services.workflow import add_event
 
 
@@ -16,6 +25,35 @@ def latest_draft(db: Session, case_id: str) -> ComplaintDraft | None:
         .order_by(ComplaintDraft.version.desc())
         .limit(1)
     )
+
+
+def draft_state(case: Case, draft: ComplaintDraft) -> str:
+    if draft.approved_at is None:
+        return "waiting"
+    # Level 2 means a verified phone. Without it a case cannot go to a unit.
+    return "ready" if case.privacy_level >= 2 else "needs_phone"
+
+
+def drafts_in_progress():
+    """Cases between the draft and a police unit, each with its newest draft."""
+    newest = (
+        select(ComplaintDraft.case_id, func.max(ComplaintDraft.version).label("version"))
+        .group_by(ComplaintDraft.case_id)
+        .subquery()
+    )
+    return (
+        select(Case, ComplaintDraft)
+        .join(ComplaintDraft, ComplaintDraft.case_id == Case.id)
+        .join(
+            newest,
+            and_(newest.c.case_id == Case.id, newest.c.version == ComplaintDraft.version),
+        )
+        .where(Case.status == "Draft ready")
+    )
+
+
+def tell_staff(db: Session, case: Case, text: str) -> None:
+    db.add(Notification(case_id=case.id, recipient_role="reviewer", text=text))
 
 
 def generate_draft(db: Session, case: Case, reviewer: StaffUser) -> ComplaintDraft:
@@ -73,6 +111,9 @@ def generate_draft(db: Session, case: Case, reviewer: StaffUser) -> ComplaintDra
         add_event(
             db, case, "Draft ready", reviewer.role, reviewer.id, "Draft prepared for victim review"
         )
+    else:
+        # A newer version needs a new approval, so the person has to hear about it.
+        notify_victim(db, case, "Your case has an update.")
     append_audit(db, "draft.generated", case.id, reviewer.id)
     db.commit()
     return draft
@@ -92,5 +133,6 @@ def approve_draft(db: Session, case: Case, text_bn: str, text_en: str) -> Compla
     draft.text_en = text_en.strip()
     draft.approved_at = utcnow()
     append_audit(db, "draft.approved", case.id)
+    tell_staff(db, case, "A complaint draft was approved.")
     db.commit()
     return draft

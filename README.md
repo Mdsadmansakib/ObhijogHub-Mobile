@@ -200,7 +200,8 @@ Added for the mobile app:
 | Evidence | Files up to 25 MB (MP4 video up to 100 MB) sent in parts that continue after a lost connection, independent timestamps, virus scan, private evidence vault |
 | Reporter | Updates by SMS or email, reports by a guardian or school, next steps with a safety plan, platform reporting steps, account recovery, rights, message check, witness invitations without an account, optional training consent |
 | Reviewer | Questions to the reporter, internal flags, related cases, merging duplicates |
-| Police | Case details for the assigned officer, messages, reassignment, GD or case number, closing reasons, escalation of unclaimed cases |
+| Police | Case details for the assigned officer, messages, reassignment, GD or case number, closing reasons, closed cases (`/police/queue?closed=true`), escalation of unclaimed cases. A case can be closed before the last step only with a "no action" reason, which flags it for reviewers |
+| PDF downloads | `POST /cases/access-card`, `/cases/draft/pdf`, `/cases/progress-pdf`, `/vault/access-card`; the same draft and progress PDFs for staff under `/review/cases/{id}`; evidence pack, progress and a Bangla GD application (`gd-application`) for the assigned officer under `/police/cases/{id}`. Staff downloads are written to the audit log |
 | Administrator | Module switches, staff changes and access reset, abuse types, severity and law rules, legal hold, archiving, audit log check, statistics |
 | Volunteer | Sends a supportive message by case ID and sees nothing about the case |
 
@@ -253,8 +254,8 @@ Speed, measured on a development computer with Docker: 95% of new reports were s
 - Witness statement portal (`witness-statement.tsx`), support directory (`support-directory.tsx`), help and rights (`help-guides.tsx`), message check for received and unsent messages (`text-check.tsx`), public statistics (`statistics.tsx`), AI assistant chat (`assistant-chat.tsx`)
 
 **Staff** (`src/app/staff/`), gated by role (reviewer / officer / supervisor / volunteer / administrator), signed in with email + password + TOTP:
-- Reviewer: queue with search/severity/status/overdue filters and pagination, case detail with decision/severity, AI-prediction review, note/message threads, false-report flagging, draft generation, witness statements, evidence reveal with forensics (risk score, model checks, reverse-image-search guidance, error-level map), and a pending-appeals list with decide/overturn (`staff/home.tsx`, `staff/reviewer-case/[caseId].tsx`, `staff/appeal/[appealId].tsx`)
-- Police pilot: claim/advance case status, consent-gated identity reveal, witness contact reveal, evidence reveal + forensics, and a graceful "pilot disabled" state when the partner workflow isn't configured (`staff/police-case/[caseId].tsx`)
+- Reviewer: queue with search/severity/status/overdue filters and pagination, case detail with decision/severity, AI-prediction review, note/message threads, false-report flagging, complaint drafts with their approval state, witness statements, evidence reveal with forensics (risk score, model checks, reverse-image-search guidance, error-level map), and a pending-appeals list with decide/overturn (`staff/home.tsx`, `staff/reviewer-case/[caseId].tsx`, `staff/appeal/[appealId].tsx`)
+- Police pilot: claim/advance/close cases, case timeline, evidence-pack and progress PDFs, closed-case list, consent-gated identity reveal, witness contact reveal, evidence reveal + forensics, and a graceful "pilot disabled" state when the partner workflow isn't configured (`staff/police-case/[caseId].tsx`)
 - Admin: optional modules and service status, unit management and case routing to the pilot queue, staff account creation (one-time TOTP setup secret) and listing, support-directory CRUD, review response-time targets with a manual overdue-escalation sweep, audit log, and analytics (`staff/admin/*.tsx`)
 
 The evidence "reveal" views never download or share the underlying image — they show it inline and discard it again on "hide", and every reveal is audited server-side, matching the web app's privacy model.
@@ -278,3 +279,4 @@ The evidence "reveal" views never download or share the underlying image — the
 - Cases escalated to the district head are shown to administrators; there is no separate district account.
 - "Police" features are a pilot inside this system. Nothing is sent to real police or platforms.
 - `expo-secure-store` has no web implementation, so `src/storage/secureStorage.ts` uses `localStorage` on web. That is fine for local development, not for a public website.
+- PDFs are saved through `modules/save-file`, a small Android module that opens the system "Save to" screen. It needs a new app build; Expo Go and iPhones use the share sheet instead.

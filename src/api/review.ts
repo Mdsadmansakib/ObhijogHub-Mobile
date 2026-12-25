@@ -1,11 +1,12 @@
 import { get, post } from './client';
-import { downloadToCache } from './download';
+import { downloadBinary, downloadToCache } from './download';
 import type {
   AbuseCategory,
   AbusePrediction,
   AppealDetail,
   AppealSummary,
   CaseFlag,
+  DraftInProgress,
   ForensicReport,
   InfoRequest,
   Items,
@@ -13,6 +14,7 @@ import type {
   QueueItem,
   RelatedCases,
   ReviewCaseDetail,
+  StaffDraft,
   StaffEvidenceItem,
   WitnessStatementView,
 } from './types';
@@ -48,6 +50,13 @@ export const reviewApi = {
     get<Items<Message>>(`/review/cases/${encodeURIComponent(caseId)}/messages`, token),
   witnesses: (caseId: string, token: string) =>
     get<Items<WitnessStatementView>>(`/review/cases/${encodeURIComponent(caseId)}/witnesses`, token),
+  drafts: (token: string) => get<{ total: number; items: DraftInProgress[] }>('/review/drafts', token),
+  draft: (caseId: string, token: string) =>
+    get<{ draft: StaffDraft | null }>(`/review/cases/${encodeURIComponent(caseId)}/draft`, token),
+  draftPdf: (caseId: string, token: string) =>
+    downloadBinary(`/review/cases/${encodeURIComponent(caseId)}/draft/pdf`, {}, 'draft.pdf', token),
+  progressPdf: (caseId: string, token: string) =>
+    downloadBinary(`/review/cases/${encodeURIComponent(caseId)}/progress-pdf`, {}, 'progress.pdf', token),
   generateDraft: (caseId: string, token: string) =>
     post<{ version: number; status: string }>(`/review/cases/${encodeURIComponent(caseId)}/draft`, {}, token),
   analyze: (caseId: string, token: string) =>

@@ -26,7 +26,7 @@ export async function savePng(base64: string) {
     uri = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
   } else {
     const file = privateFile(`capture-${Date.now()}.png`);
-    file.write(base64, { encoding: 'base64' });
+    await file.write(base64, { encoding: 'base64' });
     bytes = await file.bytes();
     uri = file.uri;
   }

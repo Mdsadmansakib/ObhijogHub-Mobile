@@ -27,6 +27,7 @@ from app.services import modules, pages
 from app.services.audit import append_audit, verify_chain
 from app.services.automation import archive_after_days, run_retention, run_unit_escalations
 from app.services.delivery import email_configured, sms_configured
+from app.services.drafts import drafts_in_progress
 from app.services.review_response import SEVERITIES
 from app.services.severity import CRITICAL
 from app.services.staff import end_sessions
@@ -208,14 +209,8 @@ def support_entries(db: DB, admin: Admin, limit: Limit = 50, offset: Offset = 0)
 def ready_to_route(db: DB, admin: Admin, limit: Limit = 50, offset: Offset = 0):
     """Cases whose reporter has verified a phone and approved the latest draft."""
     rows = db.scalars(
-        select(Case)
-        .where(
-            Case.status == "Draft ready",
-            Case.privacy_level >= 2,
-            select(ComplaintDraft.id)
-            .where(ComplaintDraft.case_id == Case.id, ComplaintDraft.approved_at.is_not(None))
-            .exists(),
-        )
+        drafts_in_progress()
+        .where(Case.privacy_level >= 2, ComplaintDraft.approved_at.is_not(None))
         .order_by(Case.created_at)
         .limit(limit)
         .offset(offset)

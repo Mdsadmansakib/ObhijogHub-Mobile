@@ -1,5 +1,6 @@
 """Partner-unit tools: case detail, chat, reassignment and closure reasons."""
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,12 +8,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.api.deps import DB, require_role
+from app.api.files import pdf_response
 from app.api.routes.police import Officer, pilot_unit
 from app.models import Case, CaseEvent, CaseMessage, StaffUser
 from app.services import guidance
 from app.services.audit import append_audit
-from app.services.consent import revoke_for_staff
+from app.services.case_pdf import progress_pdf
+from app.services.consent import disclose, revoke_for_staff
 from app.services.drafts import latest_draft
+from app.services.gd_pdf import gd_application
+from app.services.report_pack import build_report_pack
 from app.services.workflow import current_type, send_message
 
 router = APIRouter(prefix="/police", tags=["police pilot"])
@@ -26,6 +31,14 @@ class TextIn(BaseModel):
 class ReassignIn(BaseModel):
     staff_id: str
     reason: str = Field(min_length=5, max_length=300)
+
+
+class GdIn(BaseModel):
+    thana: str = Field(min_length=2, max_length=80)
+    district: str = Field(min_length=2, max_length=60)
+    include_identity: bool = False
+    gd_number: str | None = Field(default=None, max_length=40)
+    gd_date: date | None = None
 
 
 def unit_case(db, user: StaffUser, case_id: str) -> Case:
@@ -180,3 +193,47 @@ def reassign(case_id: str, payload: ReassignIn, db: DB, user: Supervisor):
     append_audit(db, "case.reassigned", row.id, user.id)
     db.commit()
     return {"assigned_staff_id": target.id, "status": row.status}
+
+
+@router.post("/cases/{case_id}/progress-pdf")
+def progress_download(case_id: str, db: DB, user: Officer):
+    row = assigned_case(db, user, case_id)
+    append_audit(db, "case.progress_downloaded", row.id, user.id)
+    db.commit()
+    return pdf_response(progress_pdf(db, row), f"{row.complaint_id}-progress.pdf")
+
+
+@router.post("/cases/{case_id}/report-pack")
+def report_pack(case_id: str, db: DB, user: Officer):
+    """The full evidence pack. Every hash is checked again, and explicit pictures stay covered."""
+    row = assigned_case(db, user, case_id)
+    append_audit(db, "case.report_pack_downloaded", row.id, user.id)
+    try:
+        content = build_report_pack(db, row)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    db.commit()
+    return pdf_response(content, f"{row.complaint_id}.pdf")
+
+
+@router.post("/cases/{case_id}/gd-application")
+def gd_document(case_id: str, payload: GdIn, db: DB, user: Officer):
+    """A printable GD application. Names appear only with the complainant's active consent."""
+    row = assigned_case(db, user, case_id)
+    identity = {}
+    if payload.include_identity:
+        try:
+            identity = disclose(db, row, user)
+        except ValueError as exc:
+            raise HTTPException(403, str(exc))
+    content = gd_application(
+        row,
+        thana=payload.thana,
+        district=payload.district,
+        identity=identity,
+        gd_number=payload.gd_number,
+        gd_date=payload.gd_date,
+    )
+    append_audit(db, "case.gd_application_downloaded", row.id, user.id)
+    db.commit()
+    return pdf_response(content, f"{row.complaint_id}-GD.pdf")

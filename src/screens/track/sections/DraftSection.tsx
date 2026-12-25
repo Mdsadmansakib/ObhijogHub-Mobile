@@ -6,13 +6,18 @@ import { ApiError } from '../../../api/client';
 import type { Draft } from '../../../api/types';
 import { useLanguage } from '../../../context/LanguageContext';
 import { caseText } from '../../../i18n/caseWorkspace.locale';
+import { draftsText } from '../../../i18n/drafts.locale';
 import { errorMessage } from '../../../utils/errorMessage';
 import TextField from '@/components/TextField';
+import { serverText } from '@/i18n/serverText';
+import CopyButton from '@/components/CopyButton';
+import DownloadButton from '@/components/DownloadButton';
+import { common } from '@/i18n/common';
 import ErrorBanner from '../../../components/ErrorBanner';
 import { colors } from '../../../theme/colors';
 import type { SectionProps } from './types';
 
-export default function DraftSection({ credentials }: SectionProps) {
+export default function DraftSection({ credentials, caseData }: SectionProps) {
   const { lang } = useLanguage();
   const t = caseText[lang];
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -60,8 +65,17 @@ export default function DraftSection({ credentials }: SectionProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.disclaimer}>{draft.disclaimer}</Text>
-      {draft.approved ? <Text style={styles.approved}>{t.approved}</Text> : null}
+      <Text style={styles.disclaimer}>{serverText(draft.disclaimer, lang)}</Text>
+      {draft.approved ? (
+        <>
+          <Text style={styles.approved}>{t.approved}</Text>
+          {caseData.status !== 'Draft ready' ? null : caseData.privacy_level >= 2 ? (
+            <Text>{draftsText[lang].approvedReady}</Text>
+          ) : (
+            <Text style={styles.next}>{draftsText[lang].approvedNeedsPhone}</Text>
+          )}
+        </>
+      ) : null}
       <TextField
         label="বাংলা"
         value={textBn}
@@ -79,6 +93,8 @@ export default function DraftSection({ credentials }: SectionProps) {
         editable={!draft.approved}
       />
       <ErrorBanner message={error} />
+      <CopyButton value={`${textBn}\n\n${textEn}`} />
+      <DownloadButton label={common[lang].draftPdf} download={() => caseActions.draftPdf(credentials)} />
       {!draft.approved ? (
         <Button mode="contained" onPress={approve} loading={busy} disabled={busy}>
           {t.approveDraft}
@@ -92,5 +108,6 @@ const styles = StyleSheet.create({
   container: { gap: 8 },
   muted: { color: colors.textMuted },
   disclaimer: { fontSize: 12, color: colors.textMuted },
+  next: { color: colors.critical, fontWeight: '700' },
   approved: { color: colors.success, fontWeight: '700' },
 });

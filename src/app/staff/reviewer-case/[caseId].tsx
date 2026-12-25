@@ -9,7 +9,11 @@ import TextField from '@/components/TextField';
 import Section from '@/components/Section';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import ErrorBanner from '@/components/ErrorBanner';
+import CopyText from '@/components/CopyText';
+import DownloadButton from '@/components/DownloadButton';
+import { common } from '@/i18n/common';
 import CaseFacts from '@/components/CaseFacts';
+import DraftView from '@/screens/staff/DraftView';
 import ReviewTools from '@/screens/staff/ReviewTools';
 import { useCategories } from '@/hooks/useCategories';
 import { featureText } from '@/i18n/features.locale';
@@ -18,7 +22,7 @@ import { evidenceText } from '@/i18n/evidence.locale';
 import ForensicsPanel from '@/components/ForensicsPanel';
 import { SeverityChip, StatusPill } from '@/components/StatusChip';
 import { reviewApi } from '@/api';
-import type { AbusePrediction, Message, ReviewCaseDetail, StaffEvidenceItem, WitnessStatementView } from '@/api/types';
+import type { AbusePrediction, Message, ReviewCaseDetail, StaffDraft, StaffEvidenceItem, WitnessStatementView } from '@/api/types';
 import { useEvidenceReveal } from '@/hooks/useEvidenceReveal';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
@@ -41,6 +45,7 @@ export default function ReviewerCaseDetailScreen() {
   const [predictions, setPredictions] = useState<AbusePrediction[]>([]);
   const [evidence, setEvidence] = useState<StaffEvidenceItem[]>([]);
   const [witnesses, setWitnesses] = useState<WitnessStatementView[]>([]);
+  const [draft, setDraft] = useState<StaffDraft | null>(null);
   const { revealed, reveal, hide } = useEvidenceReveal();
   const [newNote, setNewNote] = useState('');
   const [newMessage, setNewMessage] = useState('');
@@ -57,13 +62,14 @@ export default function ReviewerCaseDetailScreen() {
     if (!token) return;
     setError('');
     try {
-      const [d, n, m, p, e, w] = await Promise.all([
+      const [d, n, m, p, e, w, current] = await Promise.all([
         reviewApi.detail(caseId, token),
         reviewApi.notes(caseId, token),
         reviewApi.messages(caseId, token),
         reviewApi.predictions(caseId, token),
         reviewApi.evidence(caseId, token),
         reviewApi.witnesses(caseId, token),
+        reviewApi.draft(caseId, token),
       ]);
       setDetail(d);
       setSeverity(d.severity);
@@ -73,6 +79,7 @@ export default function ReviewerCaseDetailScreen() {
       setPredictions(p.items);
       setEvidence(e.items);
       setWitnesses(w.items);
+      setDraft(current.draft);
     } catch (cause) {
       setError(errorMessage(cause, lang));
     }
@@ -202,7 +209,7 @@ export default function ReviewerCaseDetailScreen() {
 
   return (
     <ScreenContainer>
-      <Text style={styles.complaintId}>{detail.complaint_id}</Text>
+      <CopyText value={detail.complaint_id} label={common[lang].caseId} />
       <Text variant="headlineSmall">{detail.title}</Text>
       <View style={styles.chipsRow}>
         <SeverityChip severity={detail.severity} />
@@ -221,6 +228,7 @@ export default function ReviewerCaseDetailScreen() {
       ) : null}
 
       <ErrorBanner message={error} />
+      <DownloadButton label={common[lang].progressPdf} download={() => reviewApi.progressPdf(caseId, token)} />
 
       <Section title={t.decision} icon="gavel">
         <View style={styles.sectionBody}>
@@ -255,6 +263,8 @@ export default function ReviewerCaseDetailScreen() {
         </View>
       </Section>
 
+      {draft ? <DraftView draft={draft} download={() => reviewApi.draftPdf(caseId, token)} /> : null}
+
       <Section title={t.predictions} icon="creation-outline">
         <View style={styles.sectionBody}>
           <Button mode="outlined" onPress={analyze} loading={busy} disabled={busy}>
@@ -288,7 +298,7 @@ export default function ReviewerCaseDetailScreen() {
             <View key={item.id} style={styles.evidenceItem}>
               <Text style={styles.evidenceName}>{item.filename}</Text>
               {item.uploader_role ? <Chip compact style={styles.chip}>{statusLabel(item.uploader_role, lang)}</Chip> : null}
-              <Text style={styles.muted}>SHA-256 {item.sha256}</Text>
+              <CopyText value={item.sha256} label="SHA-256">{`SHA-256 ${item.sha256}`}</CopyText>
               <EvidenceFacts item={item} />
               {item.possibly_explicit ? <Text style={styles.muted}>{evidenceText[lang].sensitive}</Text> : null}
               {item.derivative_available ? (
@@ -382,7 +392,6 @@ export default function ReviewerCaseDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  complaintId: { color: colors.textMuted, letterSpacing: 1, fontSize: 12 },
   chipsRow: { flexDirection: 'row', gap: 8, marginVertical: 6 },
   description: { marginBottom: 4 },
   sectionBody: { gap: 10 },

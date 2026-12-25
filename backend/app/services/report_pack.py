@@ -36,6 +36,7 @@ body { font-family: sans-serif; }
 h1 { font-size: 20px; color: #083d43; }
 h2 { font-size: 13px; color: #083d43; margin: 12px 0 4px 0; }
 p.body { font-size: 10px; margin: 0 0 8px 0; }
+p.code { font-family: monospace; font-size: 16px; font-weight: bold; margin: 0 0 10px 0; }
 p.small { font-size: 8px; color: #52686a; margin: 0 0 6px 0; }
 """
 PICTURE_SIDE = 900
@@ -62,7 +63,7 @@ REPORTER_ROLES = {
 }
 
 
-def _render(html: str, pictures: dict[str, bytes], tokens: dict[str, bytes]) -> bytes:
+def render(html: str, pictures: dict[str, bytes], tokens: dict[str, bytes]) -> bytes:
     # PyMuPDF shapes Bangla conjuncts and brings its own Bangla font; ReportLab does neither.
     output = BytesIO()
     writer = pymupdf.DocumentWriter(output)
@@ -86,11 +87,11 @@ def _render(html: str, pictures: dict[str, bytes], tokens: dict[str, bytes]) -> 
         return document.tobytes(garbage=3, deflate=True)
 
 
-def _when(value: datetime) -> str:
+def when(value: datetime) -> str:
     return aware(value).astimezone(DHAKA).strftime("%d %b %Y, %H:%M:%S") + " (Dhaka)"
 
 
-def _both(value: str) -> str:
+def both(value: str) -> str:
     return f"{value} / {STATUS_BN[value]}" if value in STATUS_BN else value
 
 
@@ -161,8 +162,8 @@ def build_report_pack(db: Session, case: Case, *, uncover_pictures: bool = False
     )
     body.append("<hr/>")
     line(f"Complaint ID / অভিযোগ নম্বর: {case.complaint_id}")
-    line(f"Status / অবস্থা: {_both(case.status)}")
-    line(f"Severity / গুরুত্ব: {_both(case.severity)}")
+    line(f"Status / অবস্থা: {both(case.status)}")
+    line(f"Severity / গুরুত্ব: {both(case.severity)}")
     line(f"Privacy level / গোপনীয়তার স্তর: {case.privacy_level}")
     if case.reporter_role in REPORTER_ROLES:
         name = f" ({case.institution_name})" if case.institution_name else ""
@@ -175,7 +176,7 @@ def build_report_pack(db: Session, case: Case, *, uncover_pictures: bool = False
     heading("Timeline / ঘটনাক্রম")
     for event in events:
         line(
-            f"{_when(event.created_at)} | {_both(event.new_status)} | {event.actor_role} | "
+            f"{when(event.created_at)} | {both(event.new_status)} | {event.actor_role} | "
             f"{event.reason}",
             "small",
         )
@@ -194,8 +195,8 @@ def build_report_pack(db: Session, case: Case, *, uncover_pictures: bool = False
             "small",
         )
         line(f"SHA-256: {item.sha256}", "small")
-        line(f"Sealed / সংরক্ষণের সময়: {_when(item.local_sealed_at)}", "small")
-        stamped = f": {_when(item.trusted_timestamp_at)}" if item.trusted_timestamp_at else ""
+        line(f"Sealed / সংরক্ষণের সময়: {when(item.local_sealed_at)}", "small")
+        stamped = f": {when(item.trusted_timestamp_at)}" if item.trusted_timestamp_at else ""
         attached = f" | attached as {item.id}.tst" if item.trusted_timestamp_token else ""
         line(f"{timestamp_status(item)}{stamped}{attached}", "small")
         line(f"Malware scan: {scan_status(item)}", "small")
@@ -253,7 +254,7 @@ def build_report_pack(db: Session, case: Case, *, uncover_pictures: bool = False
         line("No human review decision recorded. / এখনো কোনো সিদ্ধান্ত নেই।", "small")
     for decision in decisions:
         line(
-            f"{_when(decision.created_at)} | Severity / গুরুত্ব: {_both(decision.severity)} | "
+            f"{when(decision.created_at)} | Severity / গুরুত্ব: {both(decision.severity)} | "
             f"Reason / কারণ: {decision.reason}",
             "small",
         )
@@ -267,4 +268,4 @@ def build_report_pack(db: Session, case: Case, *, uncover_pictures: bool = False
         "অভিযোগকারী দুটি লেখাই অনুমোদন করেছেন। সম্ভাব্য অপরাধ আইনি যাচাইসাপেক্ষ; এখানে কাউকে দোষী বলা হয়নি।",
         "small",
     )
-    return _render("".join(body), pictures, tokens)
+    return render("".join(body), pictures, tokens)

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Checkbox, Chip, Text } from 'react-native-paper';
 import { useRouter } from 'expo-router';
+import CopyField from '@/components/CopyField';
 import ScreenContainer from '@/components/ScreenContainer';
 import EmergencyBanner from '@/components/EmergencyBanner';
 import TextField from '@/components/TextField';
@@ -266,7 +267,7 @@ export default function ExposureScreen() {
           {registeredDomain ? (
             <View style={styles.resultCard}>
               <Text style={styles.muted}>{t.verifyHint}</Text>
-              <Text selectable style={styles.mono}>{`TXT @ \u2192 ${registeredDomain.verification_record_value}`}</Text>
+              <CopyField label="TXT @" value={registeredDomain.verification_record_value} />
             </View>
           ) : null}
         </View>
@@ -287,5 +288,4 @@ const styles = StyleSheet.create({
   sectionBody: { gap: 10 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   flex: { flex: 1 },
-  mono: { fontFamily: 'monospace', fontSize: 12 },
 });

@@ -64,6 +64,9 @@ export const caseActions = {
   revokeConsent: (c: Credentials, consentId: string) =>
     post<{ revoked: boolean }>('/cases/consent/revoke', { ...c, consent_id: consentId }),
   listConsents: (c: Credentials) => post<Items<Consent>>('/cases/consent/list', c),
+  accessCard: (c: Credentials) => downloadBinary('/cases/access-card', c, `${c.complaint_id}-sign-in.pdf`),
+  progressPdf: (c: Credentials) => downloadBinary('/cases/progress-pdf', c, `${c.complaint_id}-progress.pdf`),
+  draftPdf: (c: Credentials) => downloadBinary('/cases/draft/pdf', c, `${c.complaint_id}-draft.pdf`),
   reportPack: (c: Credentials, uncoverPictures: boolean) =>
     downloadBinary('/cases/report-pack', { ...c, uncover_pictures: uncoverPictures }, `${c.complaint_id}.pdf`),
   updates: (c: Credentials) => post<UpdateChoices>('/cases/updates', c),

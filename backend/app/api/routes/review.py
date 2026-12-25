@@ -8,6 +8,7 @@ from sqlalchemy import and_, false, func, not_, or_, select
 from sqlalchemy import case as sql_case
 
 from app.api.deps import DB, require_role
+from app.api.files import pdf_response
 from app.core.security import utcnow
 from app.models import (
     AbuseCategory,
@@ -15,6 +16,7 @@ from app.models import (
     Case,
     CaseMessage,
     CaseNote,
+    ComplaintDraft,
     Evidence,
     FalseReportAppeal,
     FalseReportFinding,
@@ -26,7 +28,8 @@ from app.models import (
 )
 from app.services.analysis import analyze_case, ml_status, review_prediction
 from app.services.audit import append_audit
-from app.services.drafts import generate_draft
+from app.services.case_pdf import draft_pdf, progress_pdf
+from app.services.drafts import draft_state, drafts_in_progress, generate_draft, latest_draft
 from app.services.enforcement import (
     appeal_detail,
     appeal_summary,
@@ -366,6 +369,75 @@ def categories(db: DB, user: Reviewer):
             {"slug": item.slug, "name_en": item.name_en, "name_bn": item.name_bn} for item in items
         ]
     }
+
+
+@router.get("/drafts")
+def drafts(
+    db: DB,
+    user: Reviewer,
+    offset: Annotated[int, Query(ge=0, le=10000)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+):
+    """Cases waiting between the draft and a police unit, those that can go on first."""
+    query = drafts_in_progress()
+    count = query.with_only_columns(func.count(), maintain_column_froms=True)
+    order = sql_case(
+        (ComplaintDraft.approved_at.is_(None), 2), (Case.privacy_level < 2, 1), else_=0
+    )
+    rows = db.execute(query.order_by(order, Case.created_at).offset(offset).limit(limit)).all()
+    return {
+        "total": db.scalar(count),
+        "items": [
+            {
+                "id": row.id,
+                "complaint_id": row.complaint_id,
+                "title": row.title,
+                "severity": row.severity,
+                "state": draft_state(row, item),
+                "approved_at": item.approved_at,
+            }
+            for row, item in rows
+        ],
+    }
+
+
+@router.get("/cases/{case_id}/draft")
+def draft_view(case_id: str, db: DB, user: Reviewer):
+    """The newest draft, with the reporter's own changes once they have approved it."""
+    row = get_case(db, case_id)
+    item = latest_draft(db, row.id)
+    if item is None:
+        return {"draft": None}
+    append_audit(db, "draft.viewed", row.id, user.id)
+    db.commit()
+    return {
+        "draft": {
+            "version": item.version,
+            "text_bn": item.text_bn,
+            "text_en": item.text_en,
+            "approved_at": item.approved_at,
+            "state": draft_state(row, item),
+        }
+    }
+
+
+@router.post("/cases/{case_id}/draft/pdf")
+def draft_download(case_id: str, db: DB, user: Reviewer):
+    row = get_case(db, case_id)
+    item = latest_draft(db, row.id)
+    if item is None:
+        raise HTTPException(404, "No draft is ready")
+    append_audit(db, "draft.downloaded", row.id, user.id)
+    db.commit()
+    return pdf_response(draft_pdf(row, item), f"{row.complaint_id}-draft.pdf")
+
+
+@router.post("/cases/{case_id}/progress-pdf")
+def progress_download(case_id: str, db: DB, user: Reviewer):
+    row = get_case(db, case_id)
+    append_audit(db, "case.progress_downloaded", row.id, user.id)
+    db.commit()
+    return pdf_response(progress_pdf(db, row), f"{row.complaint_id}-progress.pdf")
 
 
 @router.post("/cases/{case_id}/draft")

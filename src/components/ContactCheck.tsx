@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 import type { ContactChallenge } from '@/api/types';
+import CopyField from '@/components/CopyField';
 import ErrorBanner from '@/components/ErrorBanner';
 import TextField from '@/components/TextField';
 import { useLanguage } from '@/context/LanguageContext';
@@ -49,9 +50,11 @@ export default function ContactCheck({ kind, start, verify }: Props) {
       </Button>
       {challenge ? (
         <>
-          <Text style={styles.muted}>
-            {challenge.development_code ? `${t.devCode}: ${challenge.development_code}` : t.codeSent}
-          </Text>
+          {challenge.development_code ? (
+            <CopyField label={t.devCode} value={challenge.development_code} />
+          ) : (
+            <Text style={styles.muted}>{t.codeSent}</Text>
+          )}
           <TextField
             label={t.verifyCode}
             value={code}

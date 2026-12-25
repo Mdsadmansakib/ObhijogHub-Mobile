@@ -32,6 +32,9 @@ services:
         value: 'true'
       - key: POLICE_PILOT_ENABLED
         value: 'true'
+      # Render sits behind Cloudflare, which gives the visitor's address in this header.
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
       - key: TIMESTAMP_URL
         value: http://timestamp.digicert.com
       - key: EVIDENCE_STORAGE_DIR

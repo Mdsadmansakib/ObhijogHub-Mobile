@@ -3,9 +3,15 @@ import { Image, StyleSheet, View } from 'react-native';
 import { Button, Chip, Text } from 'react-native-paper';
 import { useLocalSearchParams } from 'expo-router';
 import ScreenContainer from '@/components/ScreenContainer';
+import CopyField from '@/components/CopyField';
+import CopyText from '@/components/CopyText';
+import DownloadButton from '@/components/DownloadButton';
+import SwitchRow from '@/components/SwitchRow';
+import { common } from '@/i18n/common';
 import CaseFacts from '@/components/CaseFacts';
 import ChoiceChips from '@/components/ChoiceChips';
 import LoadingView from '@/components/LoadingView';
+import GdForm from '@/screens/staff/GdForm';
 import PoliceTools from '@/screens/staff/PoliceTools';
 import { featureText } from '@/i18n/features.locale';
 import TextField from '@/components/TextField';
@@ -24,7 +30,9 @@ import { useEvidenceReveal } from '@/hooks/useEvidenceReveal';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
 import { staffText } from '@/i18n/staff.locale';
-import { statusLabel } from '@/i18n/statusLabels';
+import { serverText } from '@/i18n/serverText';
+import { trackText } from '@/i18n/track.locale';
+import { dateTime, statusLabel } from '@/i18n/statusLabels';
 import { errorMessage } from '@/utils/errorMessage';
 import { colors } from '@/theme/colors';
 
@@ -33,6 +41,11 @@ const NEXT_STATUS: Record<string, string> = {
   'Investigation started': 'Platform request sent',
   'Platform request sent': 'Action taken',
   'Action taken': 'Closed',
+};
+
+const identityLabel: Record<string, { bn: string; en: string }> = {
+  name: { bn: 'নাম', en: 'Name' },
+  phone: { bn: 'ফোন', en: 'Phone' },
 };
 
 export default function PoliceCaseDetailScreen() {
@@ -49,6 +62,7 @@ export default function PoliceCaseDetailScreen() {
   const [identity, setIdentity] = useState<Record<string, string> | null>(null);
   const [detail, setDetail] = useState<PoliceCaseDetail | null>(null);
   const [closureReasons, setClosureReasons] = useState<ClosureReason[]>([]);
+  const [endEarly, setEndEarly] = useState(false);
   const [reasonCode, setReasonCode] = useState('');
   const [reference, setReference] = useState('');
   const f = featureText[lang];
@@ -85,7 +99,10 @@ export default function PoliceCaseDetailScreen() {
     load();
   }, [load]);
 
-  const nextStatus = detail?.assigned_to_you ? NEXT_STATUS[detail.status] : undefined;
+  const following = detail?.assigned_to_you ? NEXT_STATUS[detail.status] : undefined;
+  // A withdrawn or unprovable case can be closed at any step.
+  const nextStatus = following && endEarly ? 'Closed' : following;
+  const reasons = following === 'Closed' ? closureReasons : closureReasons.filter((item) => item.no_action);
   const canAdvance = reason.trim().length >= 5 && (nextStatus !== 'Closed' || !!reasonCode);
 
   async function claim() {
@@ -117,6 +134,8 @@ export default function PoliceCaseDetailScreen() {
         token,
       );
       setReason('');
+      setReasonCode('');
+      setEndEarly(false);
       await load();
     } catch (cause) {
       setError(errorMessage(cause, lang));
@@ -176,7 +195,7 @@ export default function PoliceCaseDetailScreen() {
 
   return (
     <ScreenContainer>
-      <Text variant="headlineSmall">{detail.complaint_id}</Text>
+      <CopyField label={common[lang].caseId} value={detail.complaint_id} />
       <View style={styles.chips}>
         <SeverityChip severity={detail.severity} />
         <StatusPill status={detail.status} />
@@ -200,7 +219,9 @@ export default function PoliceCaseDetailScreen() {
           <Text>{detail.case.description}</Text>
           <CaseFacts data={detail.case} plainLinks />
           {detail.external_reference ? (
-            <Text style={styles.muted}>{`${f.reference}: ${detail.external_reference}`}</Text>
+            <CopyText value={detail.external_reference} label={f.reference}>
+              {`${f.reference}: ${detail.external_reference}`}
+            </CopyText>
           ) : null}
         </Panel>
       ) : null}
@@ -208,6 +229,18 @@ export default function PoliceCaseDetailScreen() {
       {nextStatus ? (
         <Panel>
           <Text variant="titleMedium">{`${t.nextStep}: ${statusLabel(nextStatus, lang)}`}</Text>
+          {following !== 'Closed' ? (
+            <SwitchRow
+              label={f.endEarly}
+              note={f.endEarlyNote}
+              value={endEarly}
+              disabled={busy}
+              onChange={(on) => {
+                setEndEarly(on);
+                setReasonCode('');
+              }}
+            />
+          ) : null}
           <TextField label={t.reason} value={reason} onChangeText={setReason} />
           {nextStatus === 'Action taken' ? (
             <TextField label={f.reference} value={reference} onChangeText={setReference} maxLength={100} />
@@ -218,7 +251,7 @@ export default function PoliceCaseDetailScreen() {
               <ChoiceChips
                 value={reasonCode}
                 onChange={setReasonCode}
-                options={closureReasons.map((item) => ({ value: item.code, label: item.name[lang] }))}
+                options={reasons.map((item) => ({ value: item.code, label: item.name[lang] }))}
               />
             </>
           ) : null}
@@ -226,6 +259,27 @@ export default function PoliceCaseDetailScreen() {
             {t.action}
           </Button>
         </Panel>
+      ) : null}
+
+      {detail.case ? (
+        <>
+          <Section title={trackText[lang].timeline} icon="timeline-clock-outline">
+            {detail.case.events.map((event, index) => (
+              <View key={`${event.at}-${index}`}>
+                <Text variant="titleSmall">{statusLabel(event.status, lang)}</Text>
+                <Text style={styles.muted}>{`${dateTime(event.at, lang)} \u00b7 ${serverText(event.reason, lang)}`}</Text>
+              </View>
+            ))}
+          </Section>
+          <GdForm
+            caseId={caseId}
+            district={detail.case.district}
+            reference={detail.external_reference}
+            token={token}
+          />
+          <DownloadButton label={common[lang].evidencePdf} download={() => policeApi.reportPack(caseId, token)} />
+          <DownloadButton label={common[lang].progressPdf} download={() => policeApi.progressPdf(caseId, token)} />
+        </>
       ) : null}
 
       {detail.can_reassign || detail.case ? (
@@ -240,7 +294,7 @@ export default function PoliceCaseDetailScreen() {
           {identity ? (
             <>
               {Object.entries(identity).map(([key, value]) => (
-                <Text key={key} style={styles.credential}>{`${key}: ${value}`}</Text>
+                <CopyField key={key} label={identityLabel[key]?.[lang] ?? key} value={value} />
               ))}
               <Button mode="text" compact onPress={() => setIdentity(null)}>
                 {t.hide}
@@ -262,7 +316,7 @@ export default function PoliceCaseDetailScreen() {
             <View key={item.id} style={styles.evidenceItem}>
               <Text style={styles.evidenceName}>{item.filename}</Text>
               {item.uploader_role ? <Chip compact style={styles.chip}>{statusLabel(item.uploader_role, lang)}</Chip> : null}
-              <Text style={styles.muted}>SHA-256 {item.sha256}</Text>
+              <CopyText value={item.sha256} label="SHA-256">{`SHA-256 ${item.sha256}`}</CopyText>
               <EvidenceFacts item={item} />
               {item.possibly_explicit ? <Text style={styles.muted}>{evidenceText[lang].sensitive}</Text> : null}
               {item.derivative_available ? (
@@ -301,7 +355,7 @@ export default function PoliceCaseDetailScreen() {
               {item.statement ? <Text style={styles.note}>{item.statement}</Text> : null}
               {item.contact_consent ? (
                 contacts[item.id] ? (
-                  <Text style={styles.credential}>{contacts[item.id]}</Text>
+                  <CopyField label={t.contact} value={contacts[item.id]} />
                 ) : (
                   <Button mode="text" compact onPress={() => setContactFor(item.id)} disabled={busy}>
                     {t.contact}
@@ -334,7 +388,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8 },
   chip: { alignSelf: 'flex-start' },
   note: { fontSize: 13, color: colors.text },
-  credential: { fontSize: 13, color: colors.text, backgroundColor: colors.primaryLight, padding: 6, borderRadius: 6 },
   evidenceItem: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   evidenceName: { fontWeight: '600', fontSize: 13 },
   evidenceImage: { width: '100%', height: 220, borderRadius: 8, backgroundColor: colors.border },

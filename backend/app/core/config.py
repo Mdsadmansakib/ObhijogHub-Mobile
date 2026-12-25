@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     reports_per_device_per_day: int = 5
     # Minutes between automatic escalation and retention sweeps; 0 turns the background task off.
     automation_interval_minutes: int = 5
+    # Header in which a trusted proxy gives the visitor's own address, for example
+    # CF-Connecting-IP behind Cloudflare. Blank anywhere else: a visitor could then invent it.
+    client_ip_header: str = ""
     ml_service_url: str = ""
     ml_internal_token: str = ""
     # The requirements report says no National ID is ever collected; the web project allows it for

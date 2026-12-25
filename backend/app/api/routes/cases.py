@@ -1,11 +1,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import Response
 from pydantic import Field
 from sqlalchemy import select, update
 
 from app.api.deps import DB, ReportSubmission, require_case
+from app.api.files import pdf_response
 from app.core.config import settings
 from app.core.security import encrypt_identity, utcnow
 from app.models import CaseEvent, CaseMessage, ConsentRecord, Identity, Notification
@@ -21,10 +21,11 @@ from app.schemas import (
     OTPStart,
     OTPVerify,
 )
+from app.services.case_pdf import access_card, draft_pdf, progress_pdf
 from app.services.citizens import normalize_email
 from app.services.consent import grant, revoke
 from app.services.delivery import DeliveryFailed, email_configured, sms_configured
-from app.services.drafts import approve_draft, latest_draft
+from app.services.drafts import approve_draft, latest_draft, tell_staff
 from app.services.enforcement import appeal_status, submit_appeal
 from app.services.identity import (
     begin_contact,
@@ -157,6 +158,10 @@ def identity_upgrade(payload: IdentityUpgrade, db: DB):
         )
     except ValueError as exc:
         raise HTTPException(400, str(exc))
+    item = latest_draft(db, case.id)
+    if case.status == "Draft ready" and item and item.approved_at:
+        tell_staff(db, case, "A case is ready to send.")
+        db.commit()
     return {"complaint_id": upgraded.complaint_id, "privacy_level": upgraded.privacy_level}
 
 
@@ -421,12 +426,28 @@ def report_pack(payload: ReportPackIn, db: DB):
         pdf = build_report_pack(db, case, uncover_pictures=payload.uncover_pictures)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
-    return Response(
-        pdf,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{case.complaint_id}.pdf"',
-            "Cache-Control": "no-store",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
+    return pdf_response(pdf, f"{case.complaint_id}.pdf")
+
+
+@router.post("/access-card")
+def access_card_pdf(payload: CaseCredentials, db: DB):
+    """The case ID and passphrase to keep. The phone sends them; the server does not store them."""
+    case = require_case(db, payload)
+    passphrase = " ".join(payload.passphrase.split())
+    content = access_card("Case ID / কেস আইডি", case.complaint_id, passphrase)
+    return pdf_response(content, f"{case.complaint_id}-sign-in.pdf")
+
+
+@router.post("/progress-pdf")
+def case_progress(payload: CaseCredentials, db: DB):
+    case = require_case(db, payload)
+    return pdf_response(progress_pdf(db, case), f"{case.complaint_id}-progress.pdf")
+
+
+@router.post("/draft/pdf")
+def case_draft_pdf(payload: CaseCredentials, db: DB):
+    case = require_case(db, payload)
+    item = latest_draft(db, case.id)
+    if item is None:
+        raise HTTPException(404, "No draft is ready")
+    return pdf_response(draft_pdf(case, item), f"{case.complaint_id}-draft.pdf")

@@ -5,6 +5,7 @@ import { vaultApi, type VaultContents } from '@/api';
 import type { Evidence, VaultCredentials } from '@/api/types';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import CopyField from '@/components/CopyField';
+import DownloadButton from '@/components/DownloadButton';
 import ErrorBanner from '@/components/ErrorBanner';
 import EvidenceFacts from '@/components/EvidenceFacts';
 import EvidencePicture from '@/components/EvidencePicture';
@@ -62,6 +63,8 @@ function ClosedVault({ onOpen }: { onOpen: (credentials: VaultCredentials) => vo
         <Text style={styles.warning}>{t.createdBody}</Text>
         <CopyField label={t.code} value={created.vault_code} />
         <CopyField label={t.passphrase} value={created.passphrase} />
+        <DownloadButton mode="contained" label={common[lang].accessPdf} download={() => vaultApi.accessCard(created)} />
+        <Text style={styles.muted}>{common[lang].accessPdfNote}</Text>
         <Checkbox.Item label={t.saved} status={saved ? 'checked' : 'unchecked'} onPress={() => setSaved(!saved)} />
         <Button mode="contained" disabled={!saved} onPress={() => onOpen(created)}>
           {t.continue}

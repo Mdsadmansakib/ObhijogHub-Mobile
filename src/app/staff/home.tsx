@@ -18,6 +18,7 @@ import type { PoliceQueueItem } from '@/api/police';
 import type { AppealSummary, QueueItem } from '@/api/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStaffAuth } from '@/context/StaffAuthContext';
+import DraftsPanel from '@/screens/staff/DraftsPanel';
 import VolunteerPanel from '@/screens/staff/VolunteerPanel';
 import { featureText } from '@/i18n/features.locale';
 import { modulesText } from '@/i18n/modules.locale';
@@ -43,6 +44,7 @@ export default function StaffHomeScreen() {
   const [appeals, setAppeals] = useState<AppealSummary[] | null>(null);
   const [policeAvailable, setPoliceAvailable] = useState<boolean | null>(null);
   const [policeQueue, setPoliceQueue] = useState<PoliceQueueItem[] | null>(null);
+  const [showClosed, setShowClosed] = useState(false);
   const [error, setError] = useState('');
 
   const isReviewer = session?.role === 'reviewer' || session?.role === 'administrator';
@@ -72,14 +74,14 @@ export default function StaffHomeScreen() {
         const status = await policeApi.status(session.token);
         setPoliceAvailable(status.available_to_you);
         if (status.available_to_you) {
-          const data = await policeApi.queue(session.token);
+          const data = await policeApi.queue(session.token, showClosed);
           setPoliceQueue(data.items);
         }
       }
     } catch (cause) {
       setError(errorMessage(cause, lang));
     }
-  }, [session, isReviewer, isOfficer, lang, queueOffset, search, severityFilter, overdueOnly]);
+  }, [session, isReviewer, isOfficer, lang, queueOffset, search, severityFilter, overdueOnly, showClosed]);
 
   useFocusEffect(
     useCallback(() => {
@@ -193,6 +195,8 @@ export default function StaffHomeScreen() {
             </View>
           ) : null}
 
+          <DraftsPanel token={session.token} isAdmin={isAdmin} />
+
           <Text variant="titleMedium" style={styles.subheading}>
             {t.appeals}
           </Text>
@@ -211,6 +215,16 @@ export default function StaffHomeScreen() {
       {isOfficer ? (
         <View style={styles.section}>
           <Text variant="titleMedium">{t.policeQueue}</Text>
+          {policeAvailable ? (
+            <ChoiceChips
+              value={showClosed ? 'closed' : 'open'}
+              onChange={(value) => setShowClosed(value === 'closed')}
+              options={[
+                { value: 'open', label: f.openCases },
+                { value: 'closed', label: f.closedCases },
+              ]}
+            />
+          ) : null}
           {policeAvailable === false ? (
             <Text style={styles.muted}>{t.pilotDisabled}</Text>
           ) : (

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, List, Text } from 'react-native-paper';
 import { adminApi, staffApi } from '@/api';
 import ScreenContainer from '@/components/ScreenContainer';
+import CopyField from '@/components/CopyField';
 import ChoiceChips from '@/components/ChoiceChips';
 import TextField from '@/components/TextField';
 import Panel from '@/components/Panel';
@@ -161,11 +162,8 @@ export default function AdminStaffScreen() {
           {t.createStaff}
         </Button>
         {secret ? (
-          <View style={styles.secretBox}>
-            <Text style={styles.muted}>{t.secret}</Text>
-            <Text selectable style={styles.secretText}>
-              {secret}
-            </Text>
+          <View>
+            <CopyField label={t.secret} value={secret} />
             <Button mode="text" compact onPress={() => setSecret('')}>
               {t.hideSecret}
             </Button>
@@ -179,6 +177,4 @@ export default function AdminStaffScreen() {
 const styles = StyleSheet.create({
   muted: { fontSize: 12, color: colors.textMuted },
   row: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  secretBox: { backgroundColor: colors.primaryLight, borderRadius: 8, padding: 10, gap: 4, marginTop: 6 },
-  secretText: { fontWeight: '700', fontSize: 15 },
 });

@@ -7,10 +7,10 @@ import { districtLabel, districts } from '@/i18n/districts';
 import { featureText } from '@/i18n/features.locale';
 import { colors } from '@/theme/colors';
 
-type Props = { value: string; onChange: (value: string) => void };
+type Props = { value: string; onChange: (value: string) => void; label?: string };
 
 /** Type part of a name in either language, then tap the district. */
-export default function DistrictField({ value, onChange }: Props) {
+export default function DistrictField({ value, onChange, label }: Props) {
   const { lang } = useLanguage();
   const t = featureText[lang];
   const [query, setQuery] = useState('');
@@ -22,7 +22,7 @@ export default function DistrictField({ value, onChange }: Props) {
   if (value) {
     return (
       <TextField
-        label={t.district}
+        label={label ?? t.district}
         value={districtLabel(value, lang)}
         editable={false}
         right={<TextInput.Icon icon="close" accessibilityLabel={t.clear} onPress={() => onChange('')} />}
@@ -31,7 +31,7 @@ export default function DistrictField({ value, onChange }: Props) {
   }
   return (
     <View style={styles.container}>
-      <TextField label={t.district} value={query} onChangeText={setQuery} placeholder={t.districtHint} />
+      <TextField label={label ?? t.district} value={query} onChangeText={setQuery} placeholder={t.districtHint} />
       {matches.length ? (
         <View style={styles.row}>
           {matches.map(([name]) => (

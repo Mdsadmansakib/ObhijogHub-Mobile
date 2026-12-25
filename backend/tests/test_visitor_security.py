@@ -4,6 +4,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.main import _VisitorCheckAccessLogFilter
 from app.services import visitor_security
 
@@ -168,3 +169,23 @@ def test_provider_rate_limit_returns_unable_to_verify_without_calling_shodan(mon
     result = visitor_security.check_visitor_ip("8.8.8.8")
 
     assert result["status"] == "grey"
+
+
+@pytest.mark.parametrize(
+    "sent, checked",
+    [("8.8.8.8", "8.8.8.8"), ("10.0.0.5", None), ("8.8.8.8, 1.1.1.1", None), (None, None)],
+)
+def test_a_trusted_proxy_header_gives_the_visitor_address(
+    http_client, monkeypatch, sent, checked
+):
+    client, _ = http_client
+    monkeypatch.setenv("CLIENT_IP_HEADER", "CF-Connecting-IP")
+    settings.cache_clear()
+    monkeypatch.setattr(
+        "app.services.visitor_security.httpx.get",
+        lambda *args, **kwargs: FakeResponse(200, internetdb_body(ports=[443])),
+    )
+    headers = {"X-Forwarded-For": "1.1.1.1", **({"CF-Connecting-IP": sent} if sent else {})}
+    result = client.get("/api/v1/security/visitor-check", headers=headers).json()
+    assert result["ip"] == checked
+    assert result["status"] == ("yellow" if checked else "grey")

@@ -3,6 +3,8 @@ import { statusLabel } from './statusLabels';
 
 /** The server's own fixed sentences. What people wrote themselves is shown as it is. */
 const fixed: Record<string, string> = {
+  'Possible offences only; this is not legal advice.': 'শুধু সম্ভাব্য অপরাধ; এটি আইনি পরামর্শ নয়।',
+  'Draft prepared for victim review': 'অভিযোগকারীর দেখার জন্য খসড়া তৈরি হয়েছে',
   'Your case has an update.': 'আপনার কেসে নতুন তথ্য আছে।',
   'Your case has a new message.': 'আপনার কেসে নতুন বার্তা এসেছে।',
   'A case needs review.': 'একটি কেস পর্যালোচনা করতে হবে।',

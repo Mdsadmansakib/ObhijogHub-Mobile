@@ -23,6 +23,7 @@ export const vaultApi = {
       case_passphrase: c.passphrase,
       evidence_ids: evidenceIds,
     }),
+  accessCard: (v: VaultCredentials) => downloadBinary('/vault/access-card', v, `${v.vault_code}-sign-in.pdf`),
   preview: (v: VaultCredentials, id: string) => downloadToCache(`${path(id)}/preview`, v, `${id}-preview.png`),
   download: (v: VaultCredentials, item: Evidence) =>
     downloadBinary(`${path(item.evidence_id)}/download`, v, item.filename),

@@ -59,6 +59,7 @@ app.add_middleware(
     allow_origins=settings().allowed_frontend_origins(),
     allow_methods=["GET", "POST", "PUT"],
     allow_headers=["Authorization", "Content-Type", "X-Device-ID", "Idempotency-Key"],
+    expose_headers=["Content-Disposition"],
 )
 app.include_router(case_tools_router, prefix="/api/v1")
 app.include_router(public_router, prefix="/api/v1")

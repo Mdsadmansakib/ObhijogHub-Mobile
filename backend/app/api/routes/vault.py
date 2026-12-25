@@ -16,11 +16,13 @@ from fastapi import (
 from pydantic import BaseModel, Field
 
 from app.api.deps import DB, require_case
+from app.api.files import pdf_response
 from app.api.routes.evidence import camera_details, metadata
 from app.api.uploads import receive, start_upload
 from app.models import Evidence, Vault
 from app.schemas import CaseCredentials, UploadStart
 from app.services import modules, vault
+from app.services.case_pdf import access_card
 from app.services.evidence import delete_vault_item, read_derivative, read_verified
 from app.services.reporting import TooManyReports, count_report
 
@@ -82,6 +84,15 @@ def create(
         "passphrase": passphrase,
         "warning": "Save this passphrase now. It is shown once and cannot be recovered.",
     }
+
+
+@router.post("/access-card")
+def access_card_pdf(payload: VaultCredentials, db: DB):
+    """The vault code and passphrase to keep. The server does not store the passphrase."""
+    row = require_vault(db, payload)
+    passphrase = " ".join(payload.passphrase.split())
+    content = access_card("Vault code / ভল্ট কোড", row.code, passphrase)
+    return pdf_response(content, f"{row.code}-sign-in.pdf")
 
 
 @router.post("/open")

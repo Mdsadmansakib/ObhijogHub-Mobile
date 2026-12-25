@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Text } from 'react-native-paper';
+import CopyText from '@/components/CopyText';
 import CaptureFrame from '@/components/CaptureFrame';
 import type { CaptureFrameHandle, CaptureMessage, LoadMessage } from '@/components/CaptureFrame.types';
 import ErrorBanner from '@/components/ErrorBanner';
@@ -145,7 +146,7 @@ export default function CaptureScreen() {
             resizeMode="contain"
             accessibilityLabel={t.preview}
           />
-          <Text style={styles.muted} selectable>{`${t.hash}: ${prepared.sha256}`}</Text>
+          <CopyText value={prepared.sha256} label={t.hash}>{`${t.hash}: ${prepared.sha256}`}</CopyText>
           <Button mode="contained" onPress={() => router.navigate('/track')}>
             {t.openCase}
           </Button>
